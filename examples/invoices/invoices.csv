@@ -1,0 +1,337 @@
+id,text,vendor,invoice_number,invoice_date,total,currency,po_number
+inv-01,"Northwind Paper Co.
+INVOICE
+
+Invoice no: INV-7468
+Date: 2026-06-19
+Due: 2026-07-03
+Bill to: Ridgeway Clinic
+
+Site visit, half day  1 x $310.00  $310.00
+Logo revisions  12 x $95.00  $1,140.00
+Hydraulic seal kit  2 x $133.90  $267.80
+
+Subtotal $1,717.80
+Tax $0.00
+TOTAL $1,717.80",Northwind Paper Co.,INV-7468,2026-06-19,1717.80,USD,
+inv-02,"To Orchard School Trust
+From Halden & Sons Ltd
+24 January 2026
+
+Tax invoice INV-8104
+Purchase order PO-21889
+- 1 Managed server, monthly @ €219.00
+- 2 A4 paper, 80gsm, box @ €24.50
+- 12 Hydraulic seal kit @ €133.90
+Net €1,874.80 / VAT €374.96 / Gross €2,249.76
+Payment by 7 February 2026",Halden & Sons Ltd,INV-8104,2026-01-24,2249.76,EUR,PO-21889
+inv-03,"From: accounts@example.com
+Subject: Invoice INV-7499 from Mirabel Catering
+
+Hello,
+Please find below our charges for Fenwick Foods, issued February 5, 2026.
+  Nitrile gloves, case, qty 4: £244.80
+With tax of £19.58 the amount due is £264.38, payable by March 22, 2026.
+This relates to your order PO-82963.
+Kind regards
+Mirabel Catering",Mirabel Catering,INV-7499,2026-02-05,264.38,GBP,PO-82963
+inv-04,"Kestrel Freight GmbH | Invoice KE50433 | 19-Mar-2026
+Customer: Delmar Hotels
+12 | Lunch platters | $225.00
+2 | Site visit, half day | $620.00
+3 | Hydraulic seal kit | $401.70
+Sub-total | $1,246.70
+Tax | $236.87
+Invoice total | $1,483.57
+Less deposit paid | -$370.89
+Balance due | $1,112.68",Kestrel Freight GmbH,KE50433,2026-03-19,1483.57,USD,
+inv-05,"STATEMENT AND INVOICE
+Oakline Dental Supply
+
+Bill to: Ridgeway Clinic
+Order date: 2026-02-14
+Invoice date: 2026-02-23
+Invoice #OA17812
+PO number: PO-36995
+Door hanger printing (1000) €420.00
+House blend beans, 5 kg (3) €222.00
+Tax: €160.50
+This invoice: €802.50
+Previous balance: €556.00 (already paid, thank you)",Oakline Dental Supply,OA17812,2026-02-23,802.50,EUR,PO-36995
+inv-06,"INV0ICE   INV-6924
+Issued 31 Oct 2026   Pay by 30 Nov 2026
+Seller: Studio Farrow     Buyer: Orchard School Trust
+P.O. PO-41994
+Description / Qty / Amount
+Hydraulic seal kit / 3 / $401.70
+Excl. tax $401.70   Tax $0.00   Incl. tax $401.70
+Thank you for your business",Studio Farrow,INV-6924,2026-10-31,401.70,USD,PO-41994
+inv-07,"Bluefin Hosting Inc.
+INVOICE
+
+Invoice no: 2026/846
+Date: 2026-09-30
+Due: 2026-10-30
+Bill to: Fenwick Foods
+
+Site visit, half day  4 x €310.00  €1,240.00
+Alarm maintenance  2 x €180.00  €360.00
+House blend beans, 5 kg  3 x €74.00  €222.00
+
+Subtotal €1,822.00
+Tax €364.40
+TOTAL €2,186.40",Bluefin Hosting Inc.,2026/846,2026-09-30,2186.40,EUR,
+inv-08,"To Delmar Hotels
+From Tamar Valley Electric
+23 March 2026
+
+Tax invoice INV-7909
+Purchase order PO-83148
+- 12 Logo revisions @ £95.00
+- 4 Alarm maintenance @ £180.00
+- 2500 Door hanger printing @ £0.42
+Net £2,910.00 / VAT £232.80 / Gross £3,142.80
+Payment by 22 April 2026",Tamar Valley Electric,INV-7909,2026-03-23,3142.80,GBP,PO-83148
+inv-09,"From: accounts@example.com
+Subject: Invoice PI72141 from Pinto Coffee Roasters
+
+Hello,
+Please find below our charges for Ridgeway Clinic, issued August 26, 2026.
+  A4 paper, 80gsm, box, qty 3: $73.50
+With tax of $13.96 the amount due is $87.46, payable by September 9, 2026.
+This relates to your order PO-97051.
+Kind regards
+Pinto Coffee Roasters",Pinto Coffee Roasters,PI72141,2026-08-26,87.46,USD,PO-97051
+inv-10,"Lindqvist Maskin AB | Invoice LI60566 | 27-Oct-2026
+Customer: Orchard School Trust
+3 | A4 paper, 80gsm, box | 73.50 SEK
+2 | Cable, 100 m reel | 174.70 SEK
+Sub-total | 248.20 SEK
+Tax | 62.05 SEK
+Invoice total | 310.25 SEK
+Less deposit paid | -77.56 SEK
+Balance due | 232.69 SEK",Lindqvist Maskin AB,LI60566,2026-10-27,310.25,SEK,
+inv-11,"STATEMENT AND INVOICE
+Corner Print Shop
+
+Bill to: Fenwick Foods
+Order date: 2026-11-04
+Invoice date: 2026-11-13
+Invoice #2026/160
+PO number: PO-26952
+Pallet transport (4) $569.60
+Managed server, monthly (1) $219.00
+Door hanger printing (500) $210.00
+Tax: $0.00
+This invoice: $998.60
+Previous balance: $539.00 (already paid, thank you)",Corner Print Shop,2026/160,2026-11-13,998.60,USD,PO-26952
+inv-12,"INV0ICE   VE66429
+Issued 29 Jul 2026   Pay by 12 Sep 2026
+Seller: Vela Logistics BV     Buyer: Delmar Hotels
+P.O. PO-46493
+Description / Qty / Amount
+Managed server, monthly / 2 / €438.00
+Logo revisions / 2 / €190.00
+Alarm maintenance / 1 / €180.00
+Excl. tax €808.00   Tax €161.60   Incl. tax €969.60
+Thank you for your business",Vela Logistics BV,VE66429,2026-07-29,969.60,EUR,PO-46493
+inv-13,"Greystone Security
+INVOICE
+
+Invoice no: INV-4800
+Date: 2026-04-05
+Due: 2026-04-19
+Bill to: Ridgeway Clinic
+
+Hydraulic seal kit  3 x £133.90  £401.70
+Lunch platters  3 x £18.75  £56.25
+
+Subtotal £457.95
+Tax £36.64
+TOTAL £494.59",Greystone Security,INV-4800,2026-04-05,494.59,GBP,
+inv-14,"To Orchard School Trust
+From Atlas Lab Equipment
+7 January 2026
+
+Tax invoice AT58398
+Purchase order PO-84231
+- 12 Lunch platters @ $18.75
+- 1 House blend beans, 5 kg @ $74.00
+Net $299.00 / VAT $56.81 / Gross $355.81
+Payment by 21 January 2026",Atlas Lab Equipment,AT58398,2026-01-07,355.81,USD,PO-84231
+inv-15,"From: accounts@example.com
+Subject: Invoice 2026/507 from Hartley Legal LLP
+
+Hello,
+Please find below our charges for Fenwick Foods, issued August 26, 2026.
+  Door hanger printing, qty 500: €210.00
+  Managed server, monthly, qty 2: €438.00
+With tax of €162.00 the amount due is €810.00, payable by October 10, 2026.
+This relates to your order PO-23570.
+Kind regards
+Hartley Legal LLP",Hartley Legal LLP,2026/507,2026-08-26,810.00,EUR,PO-23570
+inv-16,"Northwind Paper Co. | Invoice 2026/266 | 08-Feb-2026
+Customer: Delmar Hotels
+12 | A4 paper, 80gsm, box | $294.00
+2 | Site visit, half day | $620.00
+12 | Alarm maintenance | $2,160.00
+Sub-total | $3,074.00
+Tax | $0.00
+Invoice total | $3,074.00
+Less deposit paid | -$768.50
+Balance due | $2,305.50",Northwind Paper Co.,2026/266,2026-02-08,3074.00,USD,
+inv-17,"STATEMENT AND INVOICE
+Halden & Sons Ltd
+
+Bill to: Ridgeway Clinic
+Order date: 2026-02-16
+Invoice date: 2026-02-25
+Invoice #HA37256
+PO number: PO-59313
+Door hanger printing (1000) €420.00
+Tax: €84.00
+This invoice: €504.00
+Previous balance: €435.00 (already paid, thank you)",Halden & Sons Ltd,HA37256,2026-02-25,504.00,EUR,PO-59313
+inv-18,"INV0ICE   2026/225
+Issued 09 Nov 2026   Pay by 09 Dec 2026
+Seller: Mirabel Catering     Buyer: Orchard School Trust
+P.O. PO-71078
+Description / Qty / Amount
+Cable, 100 m reel / 1 / £87.35
+Nitrile gloves, case / 2 / £122.40
+Excl. tax £209.75   Tax £16.78   Incl. tax £226.53
+Thank you for your business",Mirabel Catering,2026/225,2026-11-09,226.53,GBP,PO-71078
+inv-19,"Kestrel Freight GmbH
+INVOICE
+
+Invoice no: 2026/858
+Date: 2026-02-26
+Due: 2026-04-12
+Bill to: Fenwick Foods
+
+Lunch platters  2 x $18.75  $37.50
+House blend beans, 5 kg  12 x $74.00  $888.00
+A4 paper, 80gsm, box  3 x $24.50  $73.50
+
+Subtotal $999.00
+Tax $189.81
+TOTAL $1,188.81",Kestrel Freight GmbH,2026/858,2026-02-26,1188.81,USD,
+inv-20,"To Delmar Hotels
+From Oakline Dental Supply
+21 March 2026
+
+Tax invoice 2026/127
+Purchase order PO-94268
+- 3 Alarm maintenance @ €180.00
+Net €540.00 / VAT €135.00 / Gross €675.00
+Payment by 5 May 2026",Oakline Dental Supply,2026/127,2026-03-21,675.00,EUR,PO-94268
+inv-21,"From: accounts@example.com
+Subject: Invoice ST39201 from Studio Farrow
+
+Hello,
+Please find below our charges for Ridgeway Clinic, issued September 27, 2026.
+  Logo revisions, qty 12: $1,140.00
+  Door hanger printing, qty 500: $210.00
+  Pallet transport, qty 2: $284.80
+With tax of $0.00 the amount due is $1,634.80, payable by October 27, 2026.
+This relates to your order PO-80984.
+Kind regards
+Studio Farrow",Studio Farrow,ST39201,2026-09-27,1634.80,USD,PO-80984
+inv-22,"Bluefin Hosting Inc. | Invoice 2026/304 | 29-Jul-2026
+Customer: Orchard School Trust
+1 | Alarm maintenance | €180.00
+3 | A4 paper, 80gsm, box | €73.50
+Sub-total | €253.50
+Tax | €50.70
+Invoice total | €304.20
+Less deposit paid | -€76.05
+Balance due | €228.15",Bluefin Hosting Inc.,2026/304,2026-07-29,304.20,EUR,
+inv-23,"STATEMENT AND INVOICE
+Tamar Valley Electric
+
+Bill to: Fenwick Foods
+Order date: 2026-08-25
+Invoice date: 2026-09-03
+Invoice #2026/809
+PO number: PO-68619
+Logo revisions (2) £190.00
+Alarm maintenance (1) £180.00
+Site visit, half day (2) £620.00
+Tax: £79.20
+This invoice: £1,069.20
+Previous balance: £561.00 (already paid, thank you)",Tamar Valley Electric,2026/809,2026-09-03,1069.20,GBP,PO-68619
+inv-24,"INV0ICE   PI91797
+Issued 15 Apr 2026   Pay by 15 May 2026
+Seller: Pinto Coffee Roasters     Buyer: Delmar Hotels
+P.O. PO-10250
+Description / Qty / Amount
+Door hanger printing / 2500 / $1,050.00
+Logo revisions / 1 / $95.00
+Excl. tax $1,145.00   Tax $217.55   Incl. tax $1,362.55
+Thank you for your business",Pinto Coffee Roasters,PI91797,2026-04-15,1362.55,USD,PO-10250
+inv-25,"Lindqvist Maskin AB
+INVOICE
+
+Invoice no: 2026/589
+Date: 2026-03-07
+Due: 2026-04-06
+Bill to: Ridgeway Clinic
+
+Logo revisions  4 x 95.00 SEK  380.00 SEK
+Site visit, half day  4 x 310.00 SEK  1,240.00 SEK
+Managed server, monthly  1 x 219.00 SEK  219.00 SEK
+
+Subtotal 1,839.00 SEK
+Tax 459.75 SEK
+TOTAL 2,298.75 SEK",Lindqvist Maskin AB,2026/589,2026-03-07,2298.75,SEK,
+inv-26,"To Orchard School Trust
+From Corner Print Shop
+27 March 2026
+
+Tax invoice CO29811
+Purchase order PO-70994
+- 4 Lunch platters @ $18.75
+- 3 Hydraulic seal kit @ $133.90
+- 500 Door hanger printing @ $0.42
+Net $686.70 / VAT $0.00 / Gross $686.70
+Payment by 10 April 2026",Corner Print Shop,CO29811,2026-03-27,686.70,USD,PO-70994
+inv-27,"From: accounts@example.com
+Subject: Invoice VE11866 from Vela Logistics BV
+
+Hello,
+Please find below our charges for Fenwick Foods, issued October 12, 2026.
+  House blend beans, 5 kg, qty 2: €148.00
+With tax of €29.60 the amount due is €177.60, payable by November 26, 2026.
+This relates to your order PO-95154.
+Kind regards
+Vela Logistics BV",Vela Logistics BV,VE11866,2026-10-12,177.60,EUR,PO-95154
+inv-28,"Greystone Security | Invoice INV-4457 | 15-Aug-2026
+Customer: Delmar Hotels
+12 | House blend beans, 5 kg | £888.00
+3 | Pallet transport | £427.20
+Sub-total | £1,315.20
+Tax | £105.22
+Invoice total | £1,420.42
+Less deposit paid | -£355.11
+Balance due | £1,065.31",Greystone Security,INV-4457,2026-08-15,1420.42,GBP,
+inv-29,"STATEMENT AND INVOICE
+Atlas Lab Equipment
+
+Bill to: Ridgeway Clinic
+Order date: 2026-05-08
+Invoice date: 2026-05-17
+Invoice #INV-7865
+PO number: PO-56371
+Door hanger printing (2500) $1,050.00
+Hydraulic seal kit (4) $535.60
+Tax: $301.26
+This invoice: $1,886.86
+Previous balance: $593.00 (already paid, thank you)",Atlas Lab Equipment,INV-7865,2026-05-17,1886.86,USD,PO-56371
+inv-30,"INV0ICE   INV-3487
+Issued 12 Mar 2026   Pay by 26 Apr 2026
+Seller: Hartley Legal LLP     Buyer: Orchard School Trust
+P.O. PO-67688
+Description / Qty / Amount
+Hydraulic seal kit / 1 / €133.90
+Excl. tax €133.90   Tax €33.48   Incl. tax €167.38
+Thank you for your business",Hartley Legal LLP,INV-3487,2026-03-12,167.38,EUR,PO-67688

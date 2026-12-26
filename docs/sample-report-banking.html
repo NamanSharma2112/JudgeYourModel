@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bank support routing: model benchmark</title>
+<meta name="claude:search" content="A model benchmark report for Bank support routing. It compares accuracy, latency and cost for 4 models on 40 examples, and shows the failed examples side by side.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#111214);--ink:light-dark(#17181a,#f1f1f0);--soft:light-dark(#5b5e63,#a4a7ac);
+--line:light-dark(#e3e4e6,#303236);--panel:light-dark(#f3f4f6,#1c1e21);--badbg:light-dark(#fde9e7,#46211f);--bad:light-dark(#a8201a,#ffb0a8);
+--c0:light-dark(#257de0,#338ced);--c1:light-dark(#f47230,#e76624);--c2:light-dark(#00b894,#00a888);--c3:light-dark(#f2a600,#d28e05);
+--c4:light-dark(#ee7fac,#e24d8b);--c5:light-dark(#008a17,#0aac23);--c6:light-dark(#6a4ce2,#9887ef);--c7:light-dark(#ec4647,#eb6263)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--c0);outline-offset:2px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit;font-weight:600;text-decoration:none;cursor:pointer}
+.btn.main{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.btn:hover{border-color:var(--ink)}.btn.main:hover{opacity:.86}
+
+/* The scan panel is dark in both themes. */
+.scan{color-scheme:dark;background:#17181a;color:#f4f4f4;border-radius:18px;overflow:hidden;box-shadow:0 1px 2px #0003,0 18px 40px -18px #0006;border:1px solid light-dark(transparent,#303236)}
+.scan .top{display:flex;justify-content:space-between;gap:16px;align-items:start;padding:26px 28px 0}
+.scan .count{font-size:clamp(26px,3.4vw,36px);font-weight:600;letter-spacing:-.02em;line-height:1.1;font-variant-numeric:tabular-nums}
+.scan .count small{font-size:17px;font-weight:400;letter-spacing:0;color:#a0a3a8}
+.scan .status{margin:8px 0 0;min-height:24px;font-size:15px;color:#a0a3a8;max-width:none}
+.scan .status b{color:#f4f4f4;font-weight:600}
+.scan button{display:inline-flex;gap:8px;align-items:center;flex:none;min-height:44px;padding:0 16px;border:0;border-radius:10px;background:#2a2c2f;color:#f4f4f4;font:inherit;font-size:15px;font-weight:500;white-space:nowrap;cursor:pointer}
+.scan button:hover{background:#383b3f}.scan button:disabled{opacity:.45;cursor:default}
+.scan .board{position:relative;margin:18px 28px 0}
+.scan canvas{display:block;width:100%;cursor:pointer}
+.scan .tip{position:absolute;z-index:2;pointer-events:none;background:#f4f4f4;color:#17181a;border-radius:8px;padding:7px 11px;font-size:14px;line-height:1.35;max-width:260px;transform:translate(-50%,-100%)}
+.scan .key{display:flex;flex-wrap:wrap;gap:4px 18px;margin:12px 28px 0;font-size:14px;color:#a0a3a8}
+.scan .key i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:7px;background:#b9bcc1}
+.scan .models{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:2px 20px;padding:14px 18px 18px;margin:0;list-style:none}
+.scan .models li{display:grid;grid-template-columns:22px 1fr auto 62px;gap:8px;align-items:center;min-height:44px;padding:4px 10px;border-radius:9px;font-size:16px;cursor:default;transition:opacity .2s,background .2s}
+.scan .models li.on{background:#2a2c2f}.scan .models.focus li:not(.on){opacity:.4}
+.scan .models span:nth-child(n+3){color:#a0a3a8;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.scan .foot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px 20px;border-top:1px solid #2b2d30;padding:16px 28px;font-size:16px}
+.scan .foot p{margin:0;flex:1 1 260px;max-width:none}.scan .foot div{display:flex;gap:8px}
+@media(max-width:600px){.scan .top{padding:20px 18px 0}.scan .board,.scan .key{margin-inline:18px}.scan .foot{padding:14px 18px}.scan .models{padding-inline:8px}}
+
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{border-bottom:1px solid var(--line)}header a,header b{display:flex;gap:10px;align-items:center;max-width:1200px;margin:auto;padding:14px 20px;color:inherit;text-decoration:none;font-weight:700}
+main{max-width:1200px;margin:auto;padding:36px 20px 80px}
+h1{font-size:clamp(28px,4vw,42px);line-height:1.1;letter-spacing:-.02em;margin:6px 0 12px;max-width:30ch;text-wrap:balance}
+h2{font-size:24px;letter-spacing:-.01em;margin:56px 0 6px}
+p{margin:0 0 12px;max-width:70ch}.soft{color:var(--soft)}small,.small{font-size:14px}
+.lead{font-size:18px}
+.row{display:grid;grid-template-columns:1.1fr 1.5fr 1fr 1fr;gap:28px;padding:18px 0;border-top:1px solid var(--line);align-items:start}
+.row.head{border:0;padding:16px 0 8px;font-size:14px;color:var(--soft)}
+.name{font-weight:600;overflow-wrap:anywhere}.name small{display:block;font-weight:400;color:var(--soft)}
+.big{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
+.tag{font-size:13px;font-weight:600;margin-left:6px}
+.track{position:relative;height:14px;margin:6px 0;background:var(--panel)}
+.fill{height:100%;background:var(--h);border-radius:0 4px 4px 0}
+.range{position:absolute;top:50%;height:2px;margin-top:-1px;background:var(--ink)}
+.range::before,.range::after{content:"";position:absolute;top:-4px;width:2px;height:10px;background:var(--ink)}
+.range::after{right:0}
+.label{display:none}.scan{margin-top:28px}
+.dot{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:8px;background:var(--h)}
+.case:target,.case.hit{background:linear-gradient(var(--panel),var(--panel)) 0/100% 64px no-repeat}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600}thead th{font-size:14px;color:var(--soft);font-weight:500}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+.filters label{border:1px solid var(--line);border-radius:6px;padding:9px 14px;cursor:pointer;font-size:15px}
+.filters label:has(:checked){background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.filters label:has(:focus-visible){outline:3px solid var(--c0);outline-offset:2px}
+.filters input{position:absolute;opacity:0}
+.case{border-top:1px solid var(--line);padding:24px 0}
+.case h3{font-size:17px;margin:0 0 10px}.case h3 span{font-weight:400;color:var(--soft)}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.1fr);gap:24px;align-items:start}
+.pair.short{grid-template-columns:minmax(0,1fr)}
+pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace}
+.input{background:var(--panel);padding:14px;border-radius:6px;max-height:420px;overflow:auto}
+.input img{max-width:100%}
+.case td{overflow-wrap:anywhere;min-width:112px}.case th,.case td{padding:8px}
+td.bad{background:var(--badbg);color:var(--bad)}
+td.bad::before{content:"✗ ";font-weight:700}
+summary{cursor:pointer;font-size:14px;color:var(--soft);padding:10px 0}
+details h4{font-size:14px;margin:12px 0 4px}
+.warn{background:var(--panel);padding:14px 16px;border-radius:6px;margin-top:20px;max-width:none}
+[hidden]{display:none!important}
+@media(max-width:760px){
+.row{grid-template-columns:1fr 1fr;gap:12px 20px}.row.head{display:none}.row:not(.head)>.name,.row>.acc{grid-column:1/-1}
+.label{display:block;font-size:14px;color:var(--soft)}.board{margin-top:28px}
+.pair{grid-template-columns:minmax(0,1fr)}.case td{min-width:190px}}
+</style>
+</head>
+<body>
+<header><b><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path fill="var(--c0)" d="M2 14l5-3 5 3v7l-5 3-5-3z"/><path fill="var(--c1)" d="M8 7l5-3 5 3v14l-5 3-5-3z"/><path fill="var(--c2)" d="M14 16l5-3 5 3v5l-5 3-5-3z"/></svg> JudgeYourModel</b></header>
+<main>
+<p class="soft">Bank support routing · 40 examples · 26 December 2026</p>
+<h1>Qwen2.5 1.5B is the most accurate, with 36 of 40 right</h1>
+<p class="lead">Its lead over every other model is larger than chance would explain on 40 examples.</p>
+<section id="scan" aria-label="Every answer"></section>
+
+<h2>Accuracy, speed and cost</h2>
+<section class="board" aria-label="Results per model">
+<div class="row head"><div>Model</div><div>Accuracy, with 95% range</div><div>Median latency</div><div>API cost per 1,000 examples</div></div>
+<div class="row" style="--h:var(--c1,var(--soft))">
+  <div class="name"><i class="dot"></i>Qwen2.5 1.5B
+    <small>Ran on this machine</small></div>
+  <div class="acc"><span class="label">Accuracy, with 95% range</span>
+    <span class="big">90%</span> <span class="soft small">36 of 40 right</span>
+    <div class="track" title="90%; the true rate is probably between 77% and 96%">
+      <div class="fill" style="width:90.0%"></div>
+      <div class="range" style="left:76.95%;width:19.09%"></div></div>
+    <span class="soft small">77% to 96%</span></div>
+  <div><span class="label">Median latency</span>
+    <span class="big">524 ms</span>    <div class="track" title="Median 524 ms, 95th percentile 789 ms"><div class="fill" style="width:74.6%"></div></div>
+    <span class="soft small">95th percentile 789 ms</span></div>
+  <div><span class="label">API cost per 1,000 examples</span>
+    <span class="big">$0</span>    <div class="soft small">Runs locally; hardware not counted</div></div>
+</div>
+<div class="row" style="--h:var(--c3,var(--soft))">
+  <div class="name"><i class="dot"></i>Gemma 3 1B
+    <small>Ran on this machine</small></div>
+  <div class="acc"><span class="label">Accuracy, with 95% range</span>
+    <span class="big">50%</span> <span class="soft small">20 of 40 right</span>
+    <div class="track" title="50%; the true rate is probably between 35% and 65%">
+      <div class="fill" style="width:50.0%"></div>
+      <div class="range" style="left:35.2%;width:29.6%"></div></div>
+    <span class="soft small">35% to 65%</span></div>
+  <div><span class="label">Median latency</span>
+    <span class="big">702 ms</span>    <div class="track" title="Median 702 ms, 95th percentile 1.1 s"><div class="fill" style="width:100.0%"></div></div>
+    <span class="soft small">95th percentile 1.1 s</span></div>
+  <div><span class="label">API cost per 1,000 examples</span>
+    <span class="big">$0</span>    <div class="soft small">Runs locally; hardware not counted</div></div>
+</div>
+<div class="row" style="--h:var(--c0,var(--soft))">
+  <div class="name"><i class="dot"></i>Qwen2.5 0.5B
+    <small>Ran on this machine</small></div>
+  <div class="acc"><span class="label">Accuracy, with 95% range</span>
+    <span class="big">45%</span> <span class="soft small">18 of 40 right</span>
+    <div class="track" title="45%; the true rate is probably between 31% and 60%">
+      <div class="fill" style="width:45.0%"></div>
+      <div class="range" style="left:30.71%;width:29.47%"></div></div>
+    <span class="soft small">31% to 60%</span></div>
+  <div><span class="label">Median latency</span>
+    <span class="big">378 ms</span><span class="tag">Fastest</span>    <div class="track" title="Median 378 ms, 95th percentile 540 ms"><div class="fill" style="width:53.9%"></div></div>
+    <span class="soft small">95th percentile 540 ms</span></div>
+  <div><span class="label">API cost per 1,000 examples</span>
+    <span class="big">$0</span>    <div class="soft small">Runs locally; hardware not counted</div></div>
+</div>
+<div class="row" style="--h:var(--c2,var(--soft))">
+  <div class="name"><i class="dot"></i>Llama 3.2 1B
+    <small>Ran on this machine</small></div>
+  <div class="acc"><span class="label">Accuracy, with 95% range</span>
+    <span class="big">28%</span> <span class="soft small">11 of 40 right</span>
+    <div class="track" title="28%; the true rate is probably between 16% and 43%">
+      <div class="fill" style="width:27.5%"></div>
+      <div class="range" style="left:16.11%;width:26.73%"></div></div>
+    <span class="soft small">16% to 43%</span></div>
+  <div><span class="label">Median latency</span>
+    <span class="big">461 ms</span>    <div class="track" title="Median 461 ms, 95th percentile 719 ms"><div class="fill" style="width:65.63%"></div></div>
+    <span class="soft small">95th percentile 719 ms</span></div>
+  <div><span class="label">API cost per 1,000 examples</span>
+    <span class="big">$0</span>    <div class="soft small">Runs locally; hardware not counted</div></div>
+</div>
+</section>
+
+
+
+<h2>Failed examples</h2>
+<p class="soft">38 of 40 examples were missed by at least one model. The most missed come first: if every model gets one wrong, check the expected answer too.</p>
+<div class="filters" role="radiogroup" aria-label="Show failures">
+<label><input type="radio" name="show" value="any" checked>Any model (38)</label>
+<label><input type="radio" name="show" value="all">Every model (1)</label>
+<label><input type="radio" name="show" value="0">Qwen2.5 0.5B (22)</label>
+<label><input type="radio" name="show" value="1">Qwen2.5 1.5B (4)</label>
+<label><input type="radio" name="show" value="2">Llama 3.2 1B (29)</label>
+<label><input type="radio" name="show" value="3">Gemma 3 1B (20)</label>
+</div>
+<p id="none" class="soft" hidden>No failures here.</p>
+<article class="case" id="case-25" data-missed="0 1 2 3">
+<h3>Example 26 <span>missed by every model</span></h3>
+<div class="pair short">
+<div class="input" tabindex="0" aria-label="Input">
+<pre>Where is the tracking number for the card you sent me?</pre></div>
+<div><div class="scroll"><table>
+<thead><tr><th>Expected</th><th>Qwen2.5 0.5B</th><th>Qwen2.5 1.5B</th><th>Llama 3.2 1B</th><th>Gemma 3 1B</th></tr></thead>
+<tbody>
+<tr><td>card_arrival</td>
+<td class="bad">declined_card_payment</td><td class="bad">lost_or_stolen_card</td><td class="bad">request_refund</td><td class="bad">request_refund
+</td></tr>
+</tbody></table></div>
+<details><summary>Raw answers and reasons</summary>
+<h4>Qwen2.5 0.5B: doesn&#39;t match</h4><pre>declined_card_payment</pre><h4>Qwen2.5 1.5B: doesn&#39;t match</h4><pre>lost_or_stolen_card</pre><h4>Llama 3.2 1B: doesn&#39;t match</h4><pre>request_refund</pre><h4>Gemma 3 1B: doesn&#39;t match</h4><pre>request_refund
+</pre></details></div>
+</div></article>
+<article class="case" id="case-0" data-missed="0 2 3">
+<h3>Example 1 <span>missed by 3 of 4</span></h3>
+<div class="pair short">
+<div class="input" tabindex="0" aria-label="Input">
+<pre>Is the bank the only place I can change my PIN&gt;</pre></div>
+<div><div class="scroll"><table>
+<thead><tr><th>Expected</th><th>Qwen2.5 0.5B</th><th>Qwen2.5 1.5B</th><th>Llama 3.2 1B</th><th>Gemma 3 1B</th></tr></thead>
+<tbody>
+<tr><td>change_pin</td>
+<td class="bad">declined_card_payment</td><td>change_pin</td><td class="bad">request_refund</td><td class="bad">exchange_rate
+</td></tr>
+</tbody></table></div>
+<details><summary>Raw answers and reasons</summary>
+<h4>Qwen2.5 0.5B: doesn&#39;t match</h4><pre>declined_card_payment</pre><h4>Qwen2.5 1.5B: right</h4><pre>change_pin</pre><h4>Llama 3.2 1B: doesn&#39;t match</h4><pre>request_refund</pre><h4>Gemma 3 1B: doesn&#39;t match</h4><pre>exchange_rate
+</pre></details></div>
+</div></article>
+<article class="case" id="case-4" data-missed="0 2 3">
+<h3>Example 5 <span>missed by 3 of 4</span></h3>
+<div class="pair short">
+<div class="input" tabindex="0" aria-label="Input">
+<pre>I need to change my pin but I am on the road.</pre></div>
+<div><div class="scroll"><table>
+<thead><tr><th>Expected</th><th>Qwen2.5 0.5B</th><th>Qwen2.5 1.5B</th><th>Llama 3.2 1B</th><th>Gemma 3 1B</th></tr></thead>
+<tbody>
+<tr><td>change_pin</td>
+<td class="bad">declined_card_payment</td><td>change_pin</td><td class="bad">request_refund</td><td class="bad">request_refund
+</td></tr>
+</tbody></table></div>
+<details><summary>Raw answers and reasons</summary>
+<h4>Qwen2.5 0.5B: doesn&#39;t match</h4><pre>declined_card_payment</pre><h4>Qwen2.5 1.5B: right</h4><pre>change_pin</pre><h4>Llama 3.2 1B: doesn&#39;t match</h4><pre>request_refund</pre><h4>Gemma 3 1B: doesn&#39;t match</h4><pre>request_refund
+</pre></details></div>
+</div></article>
+<article class="case" id="case-6" data-missed="0 2 3">
+<h3>Example 7 <span>missed by 3 of 4</span></h3>
+<div class="pair short">
+<div class="input" tabindex="0" aria-label="Input">
+<pre>I would like to change my PIN but I am not currently in the country.</pre></div>
+<div><div class="scroll"><table>
+<thead><tr><th>Expected</th><th>Qwen2.5 0.5B</th><th>Qwen2.5 1.5B</th><th>Llama 3.2 1B</th><th>Gemma 3 1B</th></tr></thead>
+<tbody>
+<tr><td>change_pin</td>
+<td class="bad">declined_card_payment</td><td>change_pin</td><td class="bad">request_refund</td><td class="bad">exchange_rate
+</td></tr>
+</tbody></table></div>
+<details><summary>Raw answers and reasons</summary>
+<h4>Qwen2.5 0.5B: doesn&#39;t match</h4><pre>declined_card_payment</pre><h4>Qwen2.5 1.5B: right</h4><pre>change_pin</pre><h4>Llama 3.2 1B: doesn&#39;t match</h4><pre>request_refund</pre><h4>Gemma 3 1B: doesn&#39;t match</h4><pre>exchange_rate
+</pre></details></div>
+</div></article>
+<article class="case" id="case-12" data-missed="0 2 3">
+<h3>Example 13 <span>missed by 3 of 4</span></h3>
+<div class="pair short">
+<div class="input" tabindex="0" aria-label="Input">
+<pre>My funding to my card didn&#39;t go through.</pre></div>
+<div><div class="scroll"><table>
+<thead><tr><th>Expected</th><th>Qwen2.5 0.5B</th><th>Qwen2.5 1.5B</th><th>Llama 3.2 1B</th><th>Gemma 3 1B</th></tr></thead>
+<tbody>
+<tr><td>top_up_failed</td>
+<td class="bad">declined_card_payment</td><td>top_up_failed</td><td class="bad">card_arrival</td><td class="bad">exchange_rate
+</td></tr>
+</tbody></table></div>
+<details><summary>Raw answers and reasons</summary>
+<h4>Qwen2.5 0.5B: doesn&#39;t match</h4><pre>declined_card_payment</pre><h4>Qwen2.5 1.5B: right</h4><pre>top_up_failed</pre><h4>Llama 3.2 1B: doesn&#39;t match</h4><pre>card_arrival</pre><h4>Gemma 3 1B: doesn&#39;t match</h4><pre>exchange_rate
+</pre></details></div>
+</div></article>
+<article class="case" id="case-17" data-missed="0 2 3">
+<h3>Example 18 <span>missed by 3 of 4</span></h3>
+<div class="pair short">
+<div class="input" tabindex="0" aria-label="Input">
+<pre>Help me set up a new PIN?</pre></div>
+<div><div class="scroll"><table>
+<thead><tr><th>Expected</th><th>Qwen2.5 0.5B</th><th>Qwen2.5 1.5B</th><th>Llama 3.2 1B</th><th>Gemma 3 1B</th></tr></thead>
+<tbody>
+<tr><td>change_pin</td>
+<td class="bad">declined_card_payment</td><td>change_pin</td><td class="bad">request_refund</td><td class="bad">request_refund
+</td></tr>
+</tbody></table></div>
+<details><summary>Raw answers and reasons</summary>
+<h4>Qwen2.5 0.5B: doesn&#39;t match</h4><pre>declined_card_payment</pre><h4>Qwen2.5 1.5B: right</h4><pre>change_pin</pre><h4>Llama 3.2 1B: doesn&#39;t match</h4><pre>request_refund</pre><h4>Gemma 3 1B: doesn&#39;t match</h4><pre>request_refund
+</pre></details></div>
+</div></article>
+<article class="case" id="case-21" data-missed="0 1 3">
+<h3>Example 22 <span>missed by 3 of 4</span></h3>
+<div class="pair short">
+<div class="input" tabindex="0" aria-label="Input">
+<pre>I ordered something ages ago online but it&#39;s simply not arriving. I&#39;ve got enough! Give me back my money, I&#39;m not paying these people.</pre></div>
+<div><div class="scroll"><table>
+<thead><tr><th>Expected</th><th>Qwen2.5 0.5B</th><th>Qwen2.5 1.5B</th><th>Llama 3.2 1B</th><th>Gemma 3 1B</th></tr></thead>
+<tbody>
+<tr><td>request_refund</td>
+<td class="bad">declined_card_payment</td><td class="bad">declined_card_payment</td><td>request_refund</td><td class="bad">exchange_rate
+</td></tr>
+</tbody></table></div>
+<details><summary>Raw answers and reasons</summary>
+<h4>Qwen2.5 0.5B: doesn&#39;t match</h4><pre>declined_card_payment</pre><h4>Qwen2.5 1.5B: doesn&#39;t match</h4><pre>declined_card_payment</pre><h4>Llama 3.2 1B: right</h4><pre>request_refund</pre><h4>Gemma 3 1B: doesn&#39;t match</h4><pre>exchange_rate
+</pre></details></div>
+</div></article>
+<article class="case" id="case-32" data-missed="0 2 3">
+<h3>Example 33 <span>missed by 3 of 4</span></h3>
+<div class="pair short">
+<div class="input" tabindex="0" aria-label="Input">
+<pre>My new pin needs to be set.</pre></div>
+<div><div class="scroll"><table>
+<thead><tr><th>Expected</th><th>Qwen2.5 0.5B</th><th>Qwen2.5 1.5B</th><th>Llama 3.2 1B</th><th>Gemma 3 1B</th></tr></thead>
+<tbody>
+<tr><td>change_pin</td>
+<td class="bad">declined_card_payment</td><td>change_pin</td><td class="bad">card_arrival</td><td class="bad">exchange_rate
+</td></tr>
+</tbody></table></div>
+<details><summary>Raw answers and reasons</summary>
+<h4>Qwen2.5 0.5B: doesn&#39;t match</h4><pre>declined_card_payment</pre><h4>Qwen2.5 1.5B: right</h4><pre>change_pin</pre><h4>Llama 3.2 1B: doesn&#39;t match</h4><pre>card_arrival</pre><h4>Gemma 3 1B: doesn&#39;t match</h4><pre>exchange_rate
+</pre></details></div>
+</div></article>
+<article class="case" id="case-33" data-missed="0 1 3">
+<h3>Example 34 <span>missed by 3 of 4</span></h3>
+<div class="pair short">
+<div class="input" tabindex="0" aria-label="Input">
+<pre>i have not received my card</pre></div>
+<div><div class="scroll"><table>
+<thead><tr><th>Expected</th><th>Qwen2.5 0.5B</th><th>Qwen2.5 1.5B</th><th>Llama 3.2 1B</th><th>Gemma 3 1B</th></tr></thead>
+<tbody>
+<tr><td>card_arrival</td>
+<td class="bad">declined_card_payment</td><td class="bad">lost_or_stolen_card</td><td>card_arrival</td><td class="bad">lost_or_stolen_card
+</td></tr>
+</tbody></table></div>
+<details><summary>Raw answers and reasons</summary>
+<h4>Qwen2.5 0.5B: doesn&#39;t match</h4><pre>declined_card_payment</pre><h4>Qwen2.5 1.5B: doesn&#39;t match</h4><pre>lost_or_stolen_card</pre><h4>Llama 3.2 1B: right</h4><pre>card_arrival</pre><h4>Gemma 3 1B: doesn&#39;t match</h4><pre>lost_or_stolen_card
+</pre></details></div>
+</div></article>
+<article class="case" id="case-3" data-missed="0 2">
+<h3>Example 4 <span>missed by 2 of 4</span></h3>
+<div class="pair short">
+<div class="input" tabindex="0" aria-label="Input">
+<pre>Somebody has stolen my card, I need help please.</pre></div>
+<div><div class="scroll"><table>
+<thead><tr><th>Expected</th><th>Qwen2.5 0.5B</th><th>Qwen2.5 1.5B</th><th>Llama 3.2 1B</th><th>Gemma 3 1B</th></tr></thead>
+<tbody>
+<tr><td>lost_or_stolen_card</td>
+<td class="bad">declined_card_payment</td><td>lost_or_stolen_card</td><td class="bad">card_arrival</td><td>lost_or_stolen_card
+</td></tr>
+</tbody></table></div>
+<details><summary>Raw answers and reasons</summary>
+<h4>Qwen2.5 0.5B: doesn&#39;t match</h4><pre>declined_card_payment</pre><h4>Qwen2.5 1.5B: right</h4><pre>lost_or_stolen_card</pre><h4>Llama 3.2 1B: doesn&#39;t match</h4><pre>card_arrival</pre><h4>Gemma 3 1B: right</h4><pre>lost_or_stolen_card
+</pre></details></div>
+</div></article>
+<article class="case" id="case-9" data-missed="0 2">
+<h3>Example 10 <span>missed by 2 of 4</span></h3>
+<div class="pair short">
+<div class="input" tabindex="0" aria-label="Input">
+<pre>I would like to close my account.</pre></div>
+<div><div class="scroll"><table>
+<thead><tr><th>Expected</th><th>Qwen2.5 0.5B</th><th>Qwen2.5 1.5B</th><th>Llama 3.2 1B</th><th>Gemma 3 1B</th></tr></thead>
+<tbody>
+<tr><td>terminate_account</td>
+<td class="bad">declined_card_payment</td><td>terminate_account</td><td class="bad">Account</td><td>terminate_account
+</td></tr>
+</tbody></table></div>
+<details><summary>Raw answers and reasons</summary>
+<h4>Qwen2.5 0.5B: doesn&#39;t match</h4><pre>declined_card_payment</pre><h4>Qwen2.5 1.5B: right</h4><pre>terminate_account</pre><h4>Llama 3.2 1B: doesn&#39;t match</h4><pre>Account</pre><h4>Gemma 3 1B: right</h4><pre>terminate_account
+</pre></details></div>
+</div></article>
+<article class="case" id="case-11" data-missed="0 1">
+<h3>Example 12 <span>missed by 2 of 4</span></h3>
+<div class="pair short">
+<div class="input" tabindex="0" aria-label="Input">
+<pre>I would like to cancel a payment. I purchased something several days ago and i still have not received it.</pre></div>
+<div><div class="scroll"><table>
+<thead><tr><th>Expected</th><th>Qwen2.5 0.5B</th><th>Qwen2.5 1.5B</th><th>Llama 3.2 1B</th><th>Gemma 3 1B</th></tr></thead>
+<tbody>
+<tr><td>request_refund</td>
+<td class="bad">declined_card_payment</td><td class="bad">terminate_account</td><td>request_refund</td><td>request_refund
+</td></tr>
+</tbody></table></div>
+<details><summary>Raw answers and reasons</summary>
+<h4>Qwen2.5 0.5B: doesn&#39;t match</h4><pre>declined_card_payment</pre><h4>Qwen2.5 1.5B: doesn&#39;t match</h4><pre>terminate_account</pre><h4>Llama 3.2 1B: right</h4><pre>request_refund</pre><h4>Gemma 3 1B: right</h4><pre>request_refund
+</pre></details></div>
+</div></article>
+<article class="case" id="case-13" data-missed="2 3">
+<h3>Example 14 <span>missed by 2 of 4</span></h3>
+<div class="pair short">
+<div class="input" tabindex="0" aria-label="Input">
+<pre>How long does a card delivery take?</pre></div>
+<div><div class="scroll"><table>
+<thead><tr><th>Expected</th><th>Qwen2.5 0.5B</th><th>Qwen2.5 1.5B</th><th>Llama 3.2 1B</th><th>Gemma 3 1B</th></tr></thead>
+<tbody>
+<tr><td>card_arrival</td>
+<td>card_arrival</td><td>card_arrival</td><td class="bad">bank</td><td class="bad">exchange_rate
+</td></tr>
+</tbody></table></div>
+<details><summary>Raw answers and reasons</summary>
+<h4>Qwen2.5 0.5B: right</h4><pre>card_arrival</pre><h4>Qwen2.5 1.5B: right</h4><pre>card_arrival</pre><h4>Llama 3.2 1B: doesn&#39;t match</h4><pre>bank</pre><h4>Gemma 3 1B: doesn&#39;t match</h4><pre>exchange_rate
+</pre></details></div>
+</div></article>
+<article class="case" id="case-14" data-missed="0 2">
+<h3>Example 15 <span>missed by 2 of 4</span></h3>
+<div class="pair short">
+<div class="input" tabindex="0" aria-label="Input">
+<pre>I wish to close my account. I do not like the service you provide.</pre></div>
+<div><div class="scroll"><table>
+<thead><tr><th>Expected</th><th>Qwen2.5 0.5B</th><th>Qwen2.5 1.5B</th><th>Llama 3.2 1B</th><th>Gemma 3 1B</th></tr></thead>
+<tbody>
+<tr><td>terminate_account</td>
+<td class="bad">declined_card_payment</td><td>terminate_account</td><td class="bad">Account Closure</td><td>terminate_account
+</td></tr>
+</tbody></table></div>
+<details><summary>Raw answers and reasons</summary>
+<h4>Qwen2.5 0.5B: doesn&#39;t match</h4><pre>declined_card_payment</pre><h4>Qwen2.5 1.5B: right</h4><pre>terminate_account</pre><h4>Llama 3.2 1B: doesn&#39;t match</h4><pre>Account Closure</pre><h4>Gemma 3 1B: right</h4><pre>terminate_account
+</pre></details></div>
+</div></article>
+<article class="case" id="case-15" data-missed="0 2">
+<h3>Example 16 <span>missed by 2 of 4</span></h3>
+<div class="pair short">
+<div class="input" tabindex="0" aria-label="Input">
+<pre>I don&#39;t find your services useful anymore, how do I delete my account?</pre></div>
+<div><div class="scroll"><table>
+<thead><tr><th>Expected</th><th>Qwen2.5 0.5B</th><th>Qwen2.5 1.5B</th><th>Llama 3.2 1B</th><th>Gemma 3 1B</th></tr></thead>
+<tbody>
+<tr><td>terminate_account</td>
+<td class="bad">declined_card_payment</td><td>terminate_account</td><td class="bad">Account</td><td>terminate_account
+</td></tr>
+</tbody></table></div>
+<details><summary>Raw answers and reasons</summary>
+<h4>Qwen2.5 0.5B: doesn&#39;t match</h4><pre>declined_card_payment</pre><h4>Qwen2.5 1.5B: right</h4><pre>terminate_account</pre><h4>Llama 3.2 1B: doesn&#39;t match</h4><pre>Account</pre><h4>Gemma 3 1B: right</h4><pre>terminate_account
+</pre></details></div>
+</div></article>
+<article class="case" id="case-18" data-missed="0 2">
+<h3>Example 19 <span>missed by 2 of 4</span></h3>
+<div class="pair short">
+<div class="input" tabindex="0" aria-label="Input">
+<pre>Your service is terrible,.  Delete my account,</pre></div>
+<div><div class="scroll"><table>
+<thead><tr><th>Expected</th><th>Qwen2.5 0.5B</th><th>Qwen2.5 1.5B</th><th>Llama 3.2 1B</th><th>Gemma 3 1B</th></tr></thead>
+<tbody>
+<tr><td>terminate_account</td>
+<td class="bad">declined_card_payment</td><td>terminate_account</td><td class="bad">Terminate account</td><td>terminate_account
+</td></tr>
+</tbody></table></div>
+<details><summary>Raw answers and reasons</summary>
+<h4>Qwen2.5 0.5B: doesn&#39;t match</h4><pre>declined_card_payment</pre><h4>Qwen2.5 1.5B: right</h4><pre>terminate_account</pre><h4>Llama 3.2 1B: doesn&#39;t match</h4><pre>Terminate account</pre><h4>Gemma 3 1B: right</h4><pre>terminate_account
+</pre></details></div>
+</div></article>
+<article class="case" id="case-19" data-missed="2 3">
+<h3>Example 20 <span>missed by 2 of 4</span></h3>
+<div class="pair short">
+<div class="input" tabindex="0" aria-label="Input">
+<pre>Hello, I am facing the issue with my new card as payments are declining again and again. Please help me in this issue.</pre></div>
+<div><div class="scroll"><table>
+<thead><tr><th>Expected</th><th>Qwen2.5 0.5B</th><th>Qwen2.5 1.5B</th><th>Llama 3.2 1B</th><th>Gemma 3 1B</th></tr></thead>
+<tbody>
+<tr><td>declined_card_payment</td>
+<td>declined_card_payment</td><td>declined_card_payment</td><td class="bad">card_arrival</td><td class="bad">request_refund
+</td></tr>
+</tbody></table></div>
+<details><summary>Raw answers and reasons</summary>
+<h4>Qwen2.5 0.5B: right</h4><pre>declined_card_payment</pre><h4>Qwen2.5 1.5B: right</h4><pre>declined_card_payment</pre><h4>Llama 3.2 1B: doesn&#39;t match</h4><pre>card_arrival</pre><h4>Gemma 3 1B: doesn&#39;t match</h4><pre>request_refund
+</pre></details></div>
+</div></article>
+<article class="case" id="case-24" data-missed="2 3">
+<h3>Example 25 <span>missed by 2 of 4</span></h3>
+<div class="pair short">
+<div class="input" tabindex="0" aria-label="Input">
+<pre>I don&#39;t know why my payment didn&#39;t work.</pre></div>
+<div><div class="scroll"><table>
+<thead><tr><th>Expected</th><th>Qwen2.5 0.5B</th><th>Qwen2.5 1.5B</th><th>Llama 3.2 1B</th><th>Gemma 3 1B</th></tr></thead>
+<tbody>
+<tr><td>declined_card_payment</td>
+<td>declined_card_payment</td><td>declined_card_payment</td><td class="bad">request_refund</td><td class="bad">request_refund
+</td></tr>
+</tbody></table></div>
+<details><summary>Raw answers and reasons</summary>
+<h4>Qwen2.5 0.5B: right</h4><pre>declined_card_payment</pre><h4>Qwen2.5 1.5B: right</h4><pre>declined_card_payment</pre><h4>Llama 3.2 1B: doesn&#39;t match</h4><pre>request_refund</pre><h4>Gemma 3 1B: doesn&#39;t match</h4><pre>request_refund
+</pre></details></div>
+</div></article>
+<article class="case" id="case-26" data-missed="0 2">
+<h3>Example 27 <span>missed by 2 of 4</span></h3>
+<div class="pair short">
+<div class="input" tabindex="0" aria-label="Input">
+<pre>I need your help in deleting my account.</pre></div>
+<div><div class="scroll"><table>
+<thead><tr><th>Expected</th><th>Qwen2.5 0.5B</th><th>Qwen2.5 1.5B</th><th>Llama 3.2 1B</th><th>Gemma 3 1B</th></tr></thead>
+<tbody>
+<tr><td>terminate_account</td>
+<td class="bad">declined_card_payment</td><td>terminate_account</td><td class="bad">request_refund</td><td>terminate_account
+</td></tr>
+</tbody></table></div>
+<details><summary>Raw answers and reasons</summary>
+<h4>Qwen2.5 0.5B: doesn&#39;t match</h4><pre>declined_card_payment</pre><h4>Qwen2.5 1.5B: right</h4><pre>terminate_account</pre><h4>Llama 3.2 1B: doesn&#39;t match</h4><pre>request_refund</pre><h4>Gemma 3 1B: right</h4><pre>terminate_account
+</pre></details></div>
+</div></article>
+<article class="case" id="case-28" data-missed="2 3">
+<h3>Example 29 <span>missed by 2 of 4</span></h3>
+<div class="pair">
+<div class="input" tabindex="0" aria-label="Input">
+<pre>The new card that was just sent to me was declined multiple times yesterday when I tried to use it at a restaurant to pay for my dinner.  I am really disappointed  and embarrassed that my card was denied when I tried to use it to pay for my friend&#39;s birthday dinner.</pre></div>
+<div><div class="scroll"><table>
+<thead><tr><th>Expected</th><th>Qwen2.5 0.5B</th><th>Qwen2.5 1.5B</th><th>Llama 3.2 1B</th><th>Gemma 3 1B</th></tr></thead>
+<tbody>
+<tr><td>declined_card_payment</td>
+<td>declined_card_payment</td><td>declined_card_payment</td><td class="bad">request_refund</td><td class="bad">request_refund
+</td></tr>
+</tbody></table></div>
+<details><summary>Raw answers and reasons</summary>
+<h4>Qwen2.5 0.5B: right</h4><pre>declined_card_payment</pre><h4>Qwen2.5 1.5B: right</h4><pre>declined_card_payment</pre><h4>Llama 3.2 1B: doesn&#39;t match</h4><pre>request_refund</pre><h4>Gemma 3 1B: doesn&#39;t match</h4><pre>request_refund
+</pre></details></div>
+</div></article>
+<article class="case" id="case-29" data-missed="0 2">
+<h3>Example 30 <span>missed by 2 of 4</span></h3>
+<div class="pair short">
+<div class="input" tabindex="0" aria-label="Input">
+<pre>I cant find my card, it&#39;s gone.</pre></div>
+<div><div class="scroll"><table>
+<thead><tr><th>Expected</th><th>Qwen2.5 0.5B</th><th>Qwen2.5 1.5B</th><th>Llama 3.2 1B</th><th>Gemma 3 1B</th></tr></thead>
+<tbody>
+<tr><td>lost_or_stolen_card</td>
+<td class="bad">declined_card_payment</td><td>lost_or_stolen_card</td><td class="bad">request_refund</td><td>lost_or_stolen_card
+</td></tr>
+</tbody></table></div>
+<details><summary>Raw answers and reasons</summary>
+<h4>Qwen2.5 0.5B: doesn&#39;t match</h4><pre>declined_card_payment</pre><h4>Qwen2.5 1.5B: right</h4><pre>lost_or_stolen_card</pre><h4>Llama 3.2 1B: doesn&#39;t match</h4><pre>request_refund</pre><h4>Gemma 3 1B: right</h4><pre>lost_or_stolen_card
+</pre></details></div>
+</div></article>
+<article class="case" id="case-31" data-missed="2 3">
+<h3>Example 32 <span>missed by 2 of 4</span></h3>
+<div class="pair short">
+<div class="input" tabindex="0" aria-label="Input">
+<pre>why isnt top up working</pre></div>
+<div><div class="scroll"><table>
+<thead><tr><th>Expected</th><th>Qwen2.5 0.5B</th><th>Qwen2.5 1.5B</th><th>Llama 3.2 1B</th><th>Gemma 3 1B</th></tr></thead>
+<tbody>
+<tr><td>top_up_failed</td>
+<td>top_up_failed</td><td>top_up_failed</td><td class="bad">request_refund</td><td class="bad">request_refund
+</td></tr>
+</tbody></table></div>
+<details><summary>Raw answers and reasons</summary>
+<h4>Qwen2.5 0.5B: right</h4><pre>top_up_failed</pre><h4>Qwen2.5 1.5B: right</h4><pre>top_up_failed</pre><h4>Llama 3.2 1B: doesn&#39;t match</h4><pre>request_refund</pre><h4>Gemma 3 1B: doesn&#39;t match</h4><pre>request_refund
+</pre></details></div>
+</div></article>
+<article class="case" id="case-34" data-missed="2 3">
+<h3>Example 35 <span>missed by 2 of 4</span></h3>
+<div class="pair short">
+<div class="input" tabindex="0" aria-label="Input">
+<pre>My card didn&#39;t work in one of the shops.</pre></div>
+<div><div class="scroll"><table>
+<thead><tr><th>Expected</th><th>Qwen2.5 0.5B</th><th>Qwen2.5 1.5B</th><th>Llama 3.2 1B</th><th>Gemma 3 1B</th></tr></thead>
+<tbody>
+<tr><td>declined_card_payment</td>
+<td>declined_card_payment</td><td>declined_card_payment</td><td class="bad">card_arrival</td><td class="bad">lost_or_stolen_card
+</td></tr>
+</tbody></table></div>
+<details><summary>Raw answers and reasons</summary>
+<h4>Qwen2.5 0.5B: right</h4><pre>declined_card_payment</pre><h4>Qwen2.5 1.5B: right</h4><pre>declined_card_payment</pre><h4>Llama 3.2 1B: doesn&#39;t match</h4><pre>card_arrival</pre><h4>Gemma 3 1B: doesn&#39;t match</h4><pre>lost_or_stolen_card
+</pre></details></div>
+</div></article>
+<article class="case" id="case-36" data-missed="2 3">
+<h3>Example 37 <span>missed by 2 of 4</span></h3>
+<div class="pair short">
+<div class="input" tabindex="0" aria-label="Input">
+<pre>Can you tell me why my top up didn&#39;t work?</pre></div>
+<div><div class="scroll"><table>
+<thead><tr><th>Expected</th><th>Qwen2.5 0.5B</th><th>Qwen2.5 1.5B</th><th>Llama 3.2 1B</th><th>Gemma 3 1B</th></tr></thead>
+<tbody>
+<tr><td>top_up_failed</td>
+<td>top_up_failed</td><td>top_up_failed</td><td class="bad">request_refund</td><td class="bad">request_refund
+</td></tr>
+</tbody></table></div>
+<details><summary>Raw answers and reasons</summary>
+<h4>Qwen2.5 0.5B: right</h4><pre>top_up_failed</pre><h4>Qwen2.5 1.5B: right</h4><pre>top_up_failed</pre><h4>Llama 3.2 1B: doesn&#39;t match</h4><pre>request_refund</pre><h4>Gemma 3 1B: doesn&#39;t match</h4><pre>request_refund
+</pre></details></div>
+</div></article>
+<article class="case" id="case-37" data-missed="0 2">
+<h3>Example 38 <span>missed by 2 of 4</span></h3>
+<div class="pair short">
+<div class="input" tabindex="0" aria-label="Input">
+<pre>I think my card was stolen.</pre></div>
+<div><div class="scroll"><table>
+<thead><tr><th>Expected</th><th>Qwen2.5 0.5B</th><th>Qwen2.5 1.5B</th><th>Llama 3.2 1B</th><th>Gemma 3 1B</th></tr></thead>
+<tbody>
+<tr><td>lost_or_stolen_card</td>
+<td class="bad">declined_card_payment</td><td>lost_or_stolen_card</td><td class="bad">Card Arrival</td><td>lost_or_stolen_card
+</td></tr>
+</tbody></table></div>
+<details><summary>Raw answers and reasons</summary>
+<h4>Qwen2.5 0.5B: doesn&#39;t match</h4><pre>declined_card_payment</pre><h4>Qwen2.5 1.5B: right</h4><pre>lost_or_stolen_card</pre><h4>Llama 3.2 1B: doesn&#39;t match</h4><pre>Card Arrival</pre><h4>Gemma 3 1B: right</h4><pre>lost_or_stolen_card
+</pre></details></div>
+</div></article>
+<article class="case" id="case-38" data-missed="2 3">
+<h3>Example 39 <span>missed by 2 of 4</span></h3>
+<div class="pair short">
+<div class="input" tabindex="0" aria-label="Input">
+<pre>Why can&#39;t I top up?</pre></div>
+<div><div class="scroll"><table>
+<thead><tr><th>Expected</th><th>Qwen2.5 0.5B</th><th>Qwen2.5 1.5B</th><th>Llama 3.2 1B</th><th>Gemma 3 1B</th></tr></thead>
+<tbody>
+<tr><td>top_up_failed</td>
+<td>top_up_failed</td><td>top_up_failed</td><td class="bad">request_refund</td><td class="bad">request_refund
+</td></tr>
+</tbody></table></div>
+<details><summary>Raw answers and reasons</summary>
+<h4>Qwen2.5 0.5B: right</h4><pre>top_up_failed</pre><h4>Qwen2.5 1.5B: right</h4><pre>top_up_failed</pre><h4>Llama 3.2 1B: doesn&#39;t match</h4><pre>request_refund</pre><h4>Gemma 3 1B: doesn&#39;t match</h4><pre>request_refund
+</pre></details></div>
+</div></article>
+<article class="case" id="case-39" data-missed="0 2">
+<h3>Example 40 <span>missed by 2 of 4</span></h3>
+<div class="pair short">
+<div class="input" tabindex="0" aria-label="Input">
+<pre>I believe my credit card was stolen.</pre></div>
+<div><div class="scroll"><table>
+<thead><tr><th>Expected</th><th>Qwen2.5 0.5B</th><th>Qwen2.5 1.5B</th><th>Llama 3.2 1B</th><th>Gemma 3 1B</th></tr></thead>
+<tbody>
+<tr><td>lost_or_stolen_card</td>
+<td class="bad">declined_card_payment</td><td>lost_or_stolen_card</td><td class="bad">card_arrival</td><td>lost_or_stolen_card
+</td></tr>
+</tbody></table></div>
+<details><summary>Raw answers and reasons</summary>
+<h4>Qwen2.5 0.5B: doesn&#39;t match</h4><pre>declined_card_payment</pre><h4>Qwen2.5 1.5B: right</h4><pre>lost_or_stolen_card</pre><h4>Llama 3.2 1B: doesn&#39;t match</h4><pre>card_arrival</pre><h4>Gemma 3 1B: right</h4><pre>lost_or_stolen_card
+</pre></details></div>
+</div></article>
+<article class="case" id="case-2" data-missed="3">
+<h3>Example 3 <span>missed by 1 of 4</span></h3>
+<div class="pair short">
+<div class="input" tabindex="0" aria-label="Input">
+<pre>Is it normal to have to wait over a week for my new card?</pre></div>
+<div><div class="scroll"><table>
+<thead><tr><th>Expected</th><th>Qwen2.5 0.5B</th><th>Qwen2.5 1.5B</th><th>Llama 3.2 1B</th><th>Gemma 3 1B</th></tr></thead>
+<tbody>
+<tr><td>card_arrival</td>
+<td>card_arrival</td><td>card_arrival</td><td>card_arrival</td><td class="bad">exchange_rate
+</td></tr>
+</tbody></table></div>
+<details><summary>Raw answers and reasons</summary>
+<h4>Qwen2.5 0.5B: right</h4><pre>card_arrival</pre><h4>Qwen2.5 1.5B: right</h4><pre>card_arrival</pre><h4>Llama 3.2 1B: right</h4><pre>card_arrival</pre><h4>Gemma 3 1B: doesn&#39;t match</h4><pre>exchange_rate
+</pre></details></div>
+</div></article>
+<article class="case" id="case-5" data-missed="0">
+<h3>Example 6 <span>missed by 1 of 4</span></h3>
+<div class="pair short">
+<div class="input" tabindex="0" aria-label="Input">
+<pre>I am chatting about an order from a long while back.  I never got it to this day and am deeply upset by this!  I want all of my money back!  I just can not accept paying for something I never got.</pre></div>
+<div><div class="scroll"><table>
+<thead><tr><th>Expected</th><th>Qwen2.5 0.5B</th><th>Qwen2.5 1.5B</th><th>Llama 3.2 1B</th><th>Gemma 3 1B</th></tr></thead>
+<tbody>
+<tr><td>request_refund</td>
+<td class="bad">declined_card_payment</td><td>request_refund</td><td>request_refund</td><td>request_refund
+</td></tr>
+</tbody></table></div>
+<details><summary>Raw answers and reasons</summary>
+<h4>Qwen2.5 0.5B: doesn&#39;t match</h4><pre>declined_card_payment</pre><h4>Qwen2.5 1.5B: right</h4><pre>request_refund</pre><h4>Llama 3.2 1B: right</h4><pre>request_refund</pre><h4>Gemma 3 1B: right</h4><pre>request_refund
+</pre></details></div>
+</div></article>
+<article class="case" id="case-7" data-missed="2">
+<h3>Example 8 <span>missed by 1 of 4</span></h3>
+<div class="pair short">
+<div class="input" tabindex="0" aria-label="Input">
+<pre>Where do you guys acquire your exchange rate?</pre></div>
+<div><div class="scroll"><table>
+<thead><tr><th>Expected</th><th>Qwen2.5 0.5B</th><th>Qwen2.5 1.5B</th><th>Llama 3.2 1B</th><th>Gemma 3 1B</th></tr></thead>
+<tbody>
+<tr><td>exchange_rate</td>
+<td>exchange_rate</td><td>exchange_rate</td><td class="bad">bank</td><td>exchange_rate
+</td></tr>
+</tbody></table></div>
+<details><summary>Raw answers and reasons</summary>
+<h4>Qwen2.5 0.5B: right</h4><pre>exchange_rate</pre><h4>Qwen2.5 1.5B: right</h4><pre>exchange_rate</pre><h4>Llama 3.2 1B: doesn&#39;t match</h4><pre>bank</pre><h4>Gemma 3 1B: right</h4><pre>exchange_rate
+</pre></details></div>
+</div></article>
+<article class="case" id="case-8" data-missed="2">
+<h3>Example 9 <span>missed by 1 of 4</span></h3>
+<div class="pair short">
+<div class="input" tabindex="0" aria-label="Input">
+<pre>How often do your exchange rates change</pre></div>
+<div><div class="scroll"><table>
+<thead><tr><th>Expected</th><th>Qwen2.5 0.5B</th><th>Qwen2.5 1.5B</th><th>Llama 3.2 1B</th><th>Gemma 3 1B</th></tr></thead>
+<tbody>
+<tr><td>exchange_rate</td>
+<td>exchange_rate</td><td>exchange_rate</td><td class="bad">bank</td><td>exchange_rate
+</td></tr>
+</tbody></table></div>
+<details><summary>Raw answers and reasons</summary>
+<h4>Qwen2.5 0.5B: right</h4><pre>exchange_rate</pre><h4>Qwen2.5 1.5B: right</h4><pre>exchange_rate</pre><h4>Llama 3.2 1B: doesn&#39;t match</h4><pre>bank</pre><h4>Gemma 3 1B: right</h4><pre>exchange_rate
+</pre></details></div>
+</div></article>
+<article class="case" id="case-10" data-missed="0">
+<h3>Example 11 <span>missed by 1 of 4</span></h3>
+<div class="pair short">
+<div class="input" tabindex="0" aria-label="Input">
+<pre>I am not Happy with this product can i get a refund?</pre></div>
+<div><div class="scroll"><table>
+<thead><tr><th>Expected</th><th>Qwen2.5 0.5B</th><th>Qwen2.5 1.5B</th><th>Llama 3.2 1B</th><th>Gemma 3 1B</th></tr></thead>
+<tbody>
+<tr><td>request_refund</td>
+<td class="bad">declined_card_payment</td><td>request_refund</td><td>request_refund</td><td>request_refund
+</td></tr>
+</tbody></table></div>
+<details><summary>Raw answers and reasons</summary>
+<h4>Qwen2.5 0.5B: doesn&#39;t match</h4><pre>declined_card_payment</pre><h4>Qwen2.5 1.5B: right</h4><pre>request_refund</pre><h4>Llama 3.2 1B: right</h4><pre>request_refund</pre><h4>Gemma 3 1B: right</h4><pre>request_refund
+</pre></details></div>
+</div></article>
+<article class="case" id="case-16" data-missed="2">
+<h3>Example 17 <span>missed by 1 of 4</span></h3>
+<div class="pair short">
+<div class="input" tabindex="0" aria-label="Input">
+<pre>Can you explain your exchange rate policy to me?</pre></div>
+<div><div class="scroll"><table>
+<thead><tr><th>Expected</th><th>Qwen2.5 0.5B</th><th>Qwen2.5 1.5B</th><th>Llama 3.2 1B</th><th>Gemma 3 1B</th></tr></thead>
+<tbody>
+<tr><td>exchange_rate</td>
+<td>exchange_rate</td><td>exchange_rate</td><td class="bad">request_refund</td><td>exchange_rate
+</td></tr>
+</tbody></table></div>
+<details><summary>Raw answers and reasons</summary>
+<h4>Qwen2.5 0.5B: right</h4><pre>exchange_rate</pre><h4>Qwen2.5 1.5B: right</h4><pre>exchange_rate</pre><h4>Llama 3.2 1B: doesn&#39;t match</h4><pre>request_refund</pre><h4>Gemma 3 1B: right</h4><pre>exchange_rate
+</pre></details></div>
+</div></article>
+<article class="case" id="case-20" data-missed="2">
+<h3>Example 21 <span>missed by 1 of 4</span></h3>
+<div class="pair short">
+<div class="input" tabindex="0" aria-label="Input">
+<pre>why do your exchange rates change</pre></div>
+<div><div class="scroll"><table>
+<thead><tr><th>Expected</th><th>Qwen2.5 0.5B</th><th>Qwen2.5 1.5B</th><th>Llama 3.2 1B</th><th>Gemma 3 1B</th></tr></thead>
+<tbody>
+<tr><td>exchange_rate</td>
+<td>exchange_rate</td><td>exchange_rate</td><td class="bad">bank</td><td>exchange_rate</td></tr>
+</tbody></table></div>
+<details><summary>Raw answers and reasons</summary>
+<h4>Qwen2.5 0.5B: right</h4><pre>exchange_rate</pre><h4>Qwen2.5 1.5B: right</h4><pre>exchange_rate</pre><h4>Llama 3.2 1B: doesn&#39;t match</h4><pre>bank</pre><h4>Gemma 3 1B: right</h4><pre>exchange_rate</pre></details></div>
+</div></article>
+<article class="case" id="case-22" data-missed="3">
+<h3>Example 23 <span>missed by 1 of 4</span></h3>
+<div class="pair short">
+<div class="input" tabindex="0" aria-label="Input">
+<pre>My payment has been declined, I thought this issue was fixed!</pre></div>
+<div><div class="scroll"><table>
+<thead><tr><th>Expected</th><th>Qwen2.5 0.5B</th><th>Qwen2.5 1.5B</th><th>Llama 3.2 1B</th><th>Gemma 3 1B</th></tr></thead>
+<tbody>
+<tr><td>declined_card_payment</td>
+<td>declined_card_payment</td><td>declined_card_payment</td><td>declined_card_payment</td><td class="bad">request_refund
+</td></tr>
+</tbody></table></div>
+<details><summary>Raw answers and reasons</summary>
+<h4>Qwen2.5 0.5B: right</h4><pre>declined_card_payment</pre><h4>Qwen2.5 1.5B: right</h4><pre>declined_card_payment</pre><h4>Llama 3.2 1B: right</h4><pre>declined_card_payment</pre><h4>Gemma 3 1B: doesn&#39;t match</h4><pre>request_refund
+</pre></details></div>
+</div></article>
+<article class="case" id="case-23" data-missed="0">
+<h3>Example 24 <span>missed by 1 of 4</span></h3>
+<div class="pair short">
+<div class="input" tabindex="0" aria-label="Input">
+<pre>Hello! I recently made a purchase and I&#39;m needing to cancel my order and process a refund as soon as possible.</pre></div>
+<div><div class="scroll"><table>
+<thead><tr><th>Expected</th><th>Qwen2.5 0.5B</th><th>Qwen2.5 1.5B</th><th>Llama 3.2 1B</th><th>Gemma 3 1B</th></tr></thead>
+<tbody>
+<tr><td>request_refund</td>
+<td class="bad">declined_card_payment</td><td>request_refund</td><td>request_refund</td><td>request_refund
+</td></tr>
+</tbody></table></div>
+<details><summary>Raw answers and reasons</summary>
+<h4>Qwen2.5 0.5B: doesn&#39;t match</h4><pre>declined_card_payment</pre><h4>Qwen2.5 1.5B: right</h4><pre>request_refund</pre><h4>Llama 3.2 1B: right</h4><pre>request_refund</pre><h4>Gemma 3 1B: right</h4><pre>request_refund
+</pre></details></div>
+</div></article>
+<article class="case" id="case-27" data-missed="2">
+<h3>Example 28 <span>missed by 1 of 4</span></h3>
+<div class="pair short">
+<div class="input" tabindex="0" aria-label="Input">
+<pre>How do I report my card lost or stolen?</pre></div>
+<div><div class="scroll"><table>
+<thead><tr><th>Expected</th><th>Qwen2.5 0.5B</th><th>Qwen2.5 1.5B</th><th>Llama 3.2 1B</th><th>Gemma 3 1B</th></tr></thead>
+<tbody>
+<tr><td>lost_or_stolen_card</td>
+<td>lost_or_stolen_card</td><td>lost_or_stolen_card</td><td class="bad">card_arrival</td><td>lost_or_stolen_card
+</td></tr>
+</tbody></table></div>
+<details><summary>Raw answers and reasons</summary>
+<h4>Qwen2.5 0.5B: right</h4><pre>lost_or_stolen_card</pre><h4>Qwen2.5 1.5B: right</h4><pre>lost_or_stolen_card</pre><h4>Llama 3.2 1B: doesn&#39;t match</h4><pre>card_arrival</pre><h4>Gemma 3 1B: right</h4><pre>lost_or_stolen_card
+</pre></details></div>
+</div></article>
+<article class="case" id="case-35" data-missed="3">
+<h3>Example 36 <span>missed by 1 of 4</span></h3>
+<div class="pair short">
+<div class="input" tabindex="0" aria-label="Input">
+<pre>My top up failed.</pre></div>
+<div><div class="scroll"><table>
+<thead><tr><th>Expected</th><th>Qwen2.5 0.5B</th><th>Qwen2.5 1.5B</th><th>Llama 3.2 1B</th><th>Gemma 3 1B</th></tr></thead>
+<tbody>
+<tr><td>top_up_failed</td>
+<td>top_up_failed</td><td>top_up_failed</td><td>top_up_failed</td><td class="bad">request_refund
+</td></tr>
+</tbody></table></div>
+<details><summary>Raw answers and reasons</summary>
+<h4>Qwen2.5 0.5B: right</h4><pre>top_up_failed</pre><h4>Qwen2.5 1.5B: right</h4><pre>top_up_failed</pre><h4>Llama 3.2 1B: right</h4><pre>top_up_failed</pre><h4>Gemma 3 1B: doesn&#39;t match</h4><pre>request_refund
+</pre></details></div>
+</div></article>
+
+<h2>How this was measured</h2>
+<p>Scored by exact match, ignoring surrounding whitespace. Each model answered each example once, so repeat runs can differ. Calls ran one at a time, and latency is what this machine saw.</p>
+<details><summary>Prompt and model settings</summary><pre>Sort this bank customer&#39;s question into one category. Reply with the category name only.
+
+Categories: card_arrival, lost_or_stolen_card, exchange_rate, change_pin,
+declined_card_payment, top_up_failed, request_refund, terminate_account
+
+Question: {{text}}
+Category:
+</pre>
+<h4>Qwen2.5 0.5B</h4><pre>openai/qwen2.5-0.5b-instruct at http://127.0.0.1:8101/v1
+temperature: 0
+max_tokens: 20
+</pre><h4>Qwen2.5 1.5B</h4><pre>openai/qwen2.5-1.5b-instruct at http://127.0.0.1:8102/v1
+temperature: 0
+max_tokens: 20
+</pre><h4>Llama 3.2 1B</h4><pre>openai/llama-3.2-1b-instruct at http://127.0.0.1:8103/v1
+temperature: 0
+max_tokens: 20
+</pre><h4>Gemma 3 1B</h4><pre>openai/gemma-3-1b-it at http://127.0.0.1:8104/v1
+temperature: 0
+max_tokens: 20
+</pre></details>
+</main>
+<script>
+/* The scan panel: one lane per model, one square per example, the same example in the
+   same place in every lane. Used by the report, by `jym ui` and by the homepage.
+
+   data: {examples: [id], models: [{name, latency, cells: [{v, note}|null]}]}
+   v is the score from 0 to 1; null means not answered yet. */
+function scanPanel(root, data, options = {}) {
+  const COLORS = ['#3d98ff', '#ff7a33', '#12cfa8', '#f7b718', '#ff6fa8', '#38c94c', '#a795ff', '#ff6464'];
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const n = data.examples.length;
+  const color = i => COLORS[i] || '#b9bcc1';
+  const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+  const cube = c => `<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path fill="${c}" d="M11 2l8 4.5-8 4.5-8-4.5z"/><path fill="${c}" opacity=".7" d="M3 6.5l8 4.5v9l-8-4.5z"/><path fill="${c}" opacity=".42" d="M19 6.5L11 11v9l8-4.5z"/></svg>`;
+  const pace = s => s == null ? '' : s >= 1 ? s.toFixed(1) + ' s' : Math.round(s * 1000) + ' ms';
+
+  root.classList.add('scan');
+  root.innerHTML = `<div class="top"><div><div class="count"></div><p class="status"></p></div><div class="act"></div></div>
+    <div class="board"><canvas role="img"></canvas><div class="tip" hidden></div></div>
+    <div class="key"><span><i></i>Right</span><span><i style="opacity:.42"></i>Partly right</span><span><i style="opacity:.13"></i>Wrong</span><span>Same position, same example</span></div>
+    <ul class="models">${data.models.map((m, i) => `<li data-i="${i}">${cube(color(i))}<span>${esc(m.name)}</span><span></span><span></span></li>`).join('')}</ul>
+    <div class="foot" hidden><p></p><div></div></div>`;
+  const $ = s => root.querySelector(s);
+  const canvas = $('canvas'), ctx = canvas.getContext('2d'), tip = $('.tip'), list = $('.models');
+  const rows = [...list.children];
+  const born = data.models.map(m => m.cells.map(c => c ? -1e9 : Infinity));
+  let focus = -1, width = 0, cell = 0, perRow = 1, laneH = 0, gap = 8, frame = 0, visible = true, playing = false, status = '';
+
+  const passed = i => data.models[i].cells.filter((c, k) => c && c.v >= 1 && born[i][k] <= performance.now()).length;
+
+  function text() {
+    const counts = data.models.map((_, i) => passed(i));
+    const answered = born.map(b => b.filter(t => t <= performance.now()).length);
+    const best = counts.indexOf(Math.max(...counts));
+    const any = answered.some(Boolean);
+    $('.count').innerHTML = any ? `${counts[best]} of ${n} <small>right, by ${esc(data.models[best].name)}</small>` : `${n} <small>examples, ${data.models.length} model${data.models.length === 1 ? '' : 's'}</small>`;
+    rows.forEach((li, i) => {
+      li.children[2].textContent = answered[i] ? `${counts[i]} right` : '';
+      li.children[3].textContent = answered[i] === n ? pace(data.models[i].latency) : '';
+    });
+    if (focus >= 0) {
+      const missed = data.models[focus].cells.filter(c => c && c.v < 1).length;
+      $('.status').innerHTML = `<b>${esc(data.models[focus].name)}</b> missed ${missed} of ${n}${data.models[focus].weak ? `, most often on ${esc(data.models[focus].weak)}` : ''}`;
+    } else $('.status').innerHTML = status;
+    canvas.setAttribute('aria-label', data.models.map((m, i) => `${m.name}: ${counts[i]} of ${n} right`).join('; '));
+  }
+
+  function layout() {
+    width = canvas.clientWidth;
+    if (!width) return;
+    laneH = data.models.length > 5 ? 28 : 40;
+    cell = laneH;                                  // the largest square that fits every example
+    while (cell > 2 && Math.floor(width / cell) * Math.floor(laneH / cell) < n) cell -= .5;
+    perRow = Math.min(Math.floor(width / cell), Math.max(n, Math.floor(width / 56)));
+    const lines = Math.ceil(n / perRow);
+    cell = width / perRow;                         // stretch to fill the width exactly
+    laneH = Math.max(lines * cell, 20);
+    const h = data.models.length * (laneH + gap) - gap, dpr = devicePixelRatio || 1;
+    canvas.width = width * dpr; canvas.height = h * dpr; canvas.style.height = h + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    draw();
+  }
+
+  function draw() {
+    const now = performance.now();
+    ctx.clearRect(0, 0, width, canvas.height);
+    const dots = Math.max(1, Math.round(cell / 6)), step = (cell - 2) / dots, size = Math.max(1, step - 1.6);
+    data.models.forEach((m, i) => {
+      const off = focus >= 0 && focus !== i ? .3 : 1, top = i * (laneH + gap);
+      for (let k = 0; k < n; k++) {
+        const x = (k % perRow) * cell, y = top + Math.floor(k / perRow) * cell, c = m.cells[k];
+        const age = now - born[i][k], on = c && age >= 0, full = on && c.v >= 1;
+        ctx.fillStyle = on ? color(i) : '#fff';
+        ctx.globalAlpha = off * (full ? .3 : on ? .1 : .035);
+        ctx.fillRect(x + .5, y + .5, cell - 1.5, cell - 1.5);
+        for (let d = 0; d < dots * dots; d++) {
+          const px = d % dots, py = (d / dots) | 0, noise = ((k * 73 + d * 151 + i * 37) % 97) / 97;
+          // Partly right answers light that share of their dots.
+          const lit = full || (on && noise < c.v * .8);
+          const shimmer = still ? .85 : .68 + .32 * Math.sin(now / 900 + noise * 40);
+          ctx.globalAlpha = off * (full ? shimmer : lit ? .34 : on ? .13 : .07);
+          ctx.fillRect(x + 1.2 + px * step, y + 1.2 + py * step, size, size);
+        }
+        if (on && age < 420) {                     // a new answer arrives white-hot
+          ctx.fillStyle = '#fff'; ctx.globalAlpha = off * (1 - age / 420) * .9;
+          ctx.fillRect(x + .5, y + .5, cell - 1.5, cell - 1.5);
+        }
+      }
+    });
+    ctx.globalAlpha = 1;
+  }
+
+  let last = 0;
+  function tick(t) {
+    frame = 0;
+    if (t - last > 33) { last = t; draw(); if (playing) text(); }
+    schedule();
+  }
+  function schedule() { if (!frame && visible && !document.hidden && (!still || playing)) frame = requestAnimationFrame(tick); }
+
+  /* Replay the run. Lanes move at each model's real relative speed. */
+  function replay() {
+    if (still) { text(); draw(); return; }
+    const slowest = Math.max(...data.models.map(m => m.latency || 0)) || 1, start = performance.now() + 150;
+    let end = start;
+    data.models.forEach((m, i) => m.cells.forEach((c, k) => {
+      if (!c) return;
+      born[i][k] = start + 4200 * (m.latency || slowest) / slowest * (k + 1) / n;
+      end = Math.max(end, born[i][k]);
+    }));
+    playing = true; const keep = status; status = 'Replaying the run at relative speed';
+    text(); schedule();
+    clearTimeout(replay.timer);
+    replay.timer = setTimeout(() => { playing = false; status = keep === status ? '' : keep; text(); }, end - performance.now() + 450);
+  }
+
+  function setFocus(i) {
+    if (i === focus) return;
+    focus = i; list.classList.toggle('focus', i >= 0);
+    rows.forEach((li, k) => li.classList.toggle('on', k === i));
+    text(); draw();
+  }
+  function hit(e) {
+    const r = canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    const i = Math.floor(y / (laneH + gap)), k = Math.floor(x / cell) + perRow * Math.floor((y - i * (laneH + gap)) / cell);
+    return i >= 0 && i < data.models.length && k >= 0 && k < n && x >= 0 && x < width ? [i, k] : null;
+  }
+  const point = e => {
+    const at = hit(e); tip.hidden = !at; setFocus(at ? at[0] : -1);
+    if (!at) return;
+    const c = data.models[at[0]].cells[at[1]], x = (at[1] % perRow + .5) * cell;
+    tip.textContent = `${data.examples[at[1]]}: ${!c ? 'no answer yet' : c.v >= 1 ? 'right' : c.note || 'wrong'}`;
+    const half = tip.offsetWidth / 2;
+    tip.style.left = Math.min(Math.max(x, half), width - half) + 'px';
+    tip.style.top = at[0] * (laneH + gap) - 6 + 'px';
+  };
+  canvas.addEventListener('pointermove', point);
+  canvas.addEventListener('pointerdown', point);
+  canvas.addEventListener('pointerleave', e => {
+    if (e.pointerType === 'touch') return;        // keep the tip up after a tap
+    tip.hidden = true; setFocus(-1); });
+  canvas.addEventListener('click', e => { const at = hit(e); if (at && options.onPick) options.onPick(at[1], at[0]); });
+  rows.forEach((li, i) => { li.onpointerenter = () => setFocus(i); li.onpointerleave = () => setFocus(-1); });
+
+  new ResizeObserver(layout).observe(canvas);
+  new IntersectionObserver(([e]) => { visible = e.isIntersecting; schedule(); }).observe(root);
+  document.addEventListener('visibilitychange', schedule);
+
+  const button = (label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.onclick = fn; return b; };
+  const api = {
+    replay, button,
+    status(html) { status = html; text(); },
+    action(...buttons) { $('.act').replaceChildren(...buttons); },
+    foot(message, ...buttons) { $('.foot').hidden = !message; $('.foot p').textContent = message; $('.foot div').replaceChildren(...buttons); },
+    clear() { data.models.forEach((m, i) => { m.cells = m.cells.map(() => null); born[i].fill(Infinity); }); text(); draw(); },
+    /* Live runs: take newly arrived answers. */
+    update(models) {
+      models.forEach((m, i) => m.cells.forEach((c, k) => {
+        if (c && !data.models[i].cells[k]) { data.models[i].cells[k] = c; born[i][k] = performance.now(); }
+      }));
+      text(); schedule();
+      if (still) draw();
+    },
+  };
+  text(); layout(); schedule();
+  return api;
+}
+
+{
+  const data = {"examples": ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30", "31", "32", "33", "34", "35", "36", "37", "38", "39", "40"], "models": [{"cells": [{"note": "doesn\u0027t match", "v": 0.0}, {"note": "", "v": 1.0}, {"note": "", "v": 1.0}, {"note": "doesn\u0027t match", "v": 0.0}, {"note": "doesn\u0027t match", "v": 0.0}, {"note": "doesn\u0027t match", "v": 0.0}, {"note": "doesn\u0027t match", "v": 0.0}, {"note": "", "v": 1.0}, {"note": "", "v": 1.0}, {"note": "doesn\u0027t match", "v": 0.0}, {"note": "doesn\u0027t match", "v": 0.0}, {"note": "doesn\u0027t match", "v": 0.0}, {"note": "doesn\u0027t match", "v": 0.0}, {"note": "", "v": 1.0}, {"note": "doesn\u0027t match", "v": 0.0}, {"note": "doesn\u0027t match", "v": 0.0}, {"note": "", "v": 1.0}, {"note": "doesn\u0027t match", "v": 0.0}, {"note": "doesn\u0027t match", "v": 0.0}, {"note": "", "v": 1.0}, {"note": "", "v": 1.0}, {"note": "doesn\u0027t match", "v": 0.0}, {"note": "", "v": 1.0}, {"note": "doesn\u0027t match", "v": 0.0}, {"note": "", "v": 1.0}, {"note": "doesn\u0027t match", "v": 0.0}, {"note": "doesn\u0027t match", "v": 0.0}, {"note": "", "v": 1.0}, {"note": "", "v": 1.0}, {"note": "doesn\u0027t match", "v": 0.0}, {"note": "", "v": 1.0}, {"note": "", "v": 1.0}, {"note": "doesn\u0027t match", "v": 0.0}, {"note": "doesn\u0027t match", "v": 0.0}, {"note": "", "v": 1.0}, {"note": "", "v": 1.0}, {"note": "", "v": 1.0}, {"note": "doesn\u0027t match", "v": 0.0}, {"note": "", "v": 1.0}, {"note": "doesn\u0027t match", "v": 0.0}], "latency": 0.378374802000053, "name": "Qwen2.5 0.5B", "weak": ""}, {"cells": [{"note": "", "v": 1.0}, {"note": "", "v": 1.0}, {"note": "", "v": 1.0}, {"note": "", "v": 1.0}, {"note": "", "v": 1.0}, {"note": "", "v": 1.0}, {"note": "", "v": 1.0}, {"note": "", "v": 1.0}, {"note": "", "v": 1.0}, {"note": "", "v": 1.0}, {"note": "", "v": 1.0}, {"note": "doesn\u0027t match", "v": 0.0}, {"note": "", "v": 1.0}, {"note": "", "v": 1.0}, {"note": "", "v": 1.0}, {"note": "", "v": 1.0}, {"note": "", "v": 1.0}, {"note": "", "v": 1.0}, {"note": "", "v": 1.0}, {"note": "", "v": 1.0}, {"note": "", "v": 1.0}, {"note": "doesn\u0027t match", "v": 0.0}, {"note": "", "v": 1.0}, {"note": "", "v": 1.0}, {"note": "", "v": 1.0}, {"note": "doesn\u0027t match", "v": 0.0}, {"note": "", "v": 1.0}, {"note": "", "v": 1.0}, {"note": "", "v": 1.0}, {"note": "", "v": 1.0}, {"note": "", "v": 1.0}, {"note": "", "v": 1.0}, {"note": "", "v": 1.0}, {"note": "doesn\u0027t match", "v": 0.0}, {"note": "", "v": 1.0}, {"note": "", "v": 1.0}, {"note": "", "v": 1.0}, {"note": "", "v": 1.0}, {"note": "", "v": 1.0}, {"note": "", "v": 1.0}], "latency": 0.5236551030000101, "name": "Qwen2.5 1.5B", "weak": ""}, {"cells": [{"note": "doesn\u0027t match", "v": 0.0}, {"note": "", "v": 1.0}, {"note": "", "v": 1.0}, {"note": "doesn\u0027t match", "v": 0.0}, {"note": "doesn\u0027t match", "v": 0.0}, {"note": "", "v": 1.0}, {"note": "doesn\u0027t match", "v": 0.0}, {"note": "doesn\u0027t match", "v": 0.0}, {"note": "doesn\u0027t match", "v": 0.0}, {"note": "doesn\u0027t match", "v": 0.0}, {"note": "", "v": 1.0}, {"note": "", "v": 1.0}, {"note": "doesn\u0027t match", "v": 0.0}, {"note": "doesn\u0027t match", "v": 0.0}, {"note": "doesn\u0027t match", "v": 0.0}, {"note": "doesn\u0027t match", "v": 0.0}, {"note": "doesn\u0027t match", "v": 0.0}, {"note": "doesn\u0027t match", "v": 0.0}, {"note": "doesn\u0027t match", "v": 0.0}, {"note": "doesn\u0027t match", "v": 0.0}, {"note": "doesn\u0027t match", "v": 0.0}, {"note": "", "v": 1.0}, {"note": "", "v": 1.0}, {"note": "", "v": 1.0}, {"note": "doesn\u0027t match", "v": 0.0}, {"note": "doesn\u0027t match", "v": 0.0}, {"note": "doesn\u0027t match", "v": 0.0}, {"note": "doesn\u0027t match", "v": 0.0}, {"note": "doesn\u0027t match", "v": 0.0}, {"note": "doesn\u0027t match", "v": 0.0}, {"note": "", "v": 1.0}, {"note": "doesn\u0027t match", "v": 0.0}, {"note": "doesn\u0027t match", "v": 0.0}, {"note": "", "v": 1.0}, {"note": "doesn\u0027t match", "v": 0.0}, {"note": "", "v": 1.0}, {"note": "doesn\u0027t match", "v": 0.0}, {"note": "doesn\u0027t match", "v": 0.0}, {"note": "doesn\u0027t match", "v": 0.0}, {"note": "doesn\u0027t match", "v": 0.0}], "latency": 0.46072467950000373, "name": "Llama 3.2 1B", "weak": ""}, {"cells": [{"note": "doesn\u0027t match", "v": 0.0}, {"note": "", "v": 1.0}, {"note": "doesn\u0027t match", "v": 0.0}, {"note": "", "v": 1.0}, {"note": "doesn\u0027t match", "v": 0.0}, {"note": "", "v": 1.0}, {"note": "doesn\u0027t match", "v": 0.0}, {"note": "", "v": 1.0}, {"note": "", "v": 1.0}, {"note": "", "v": 1.0}, {"note": "", "v": 1.0}, {"note": "", "v": 1.0}, {"note": "doesn\u0027t match", "v": 0.0}, {"note": "doesn\u0027t match", "v": 0.0}, {"note": "", "v": 1.0}, {"note": "", "v": 1.0}, {"note": "", "v": 1.0}, {"note": "doesn\u0027t match", "v": 0.0}, {"note": "", "v": 1.0}, {"note": "doesn\u0027t match", "v": 0.0}, {"note": "", "v": 1.0}, {"note": "doesn\u0027t match", "v": 0.0}, {"note": "doesn\u0027t match", "v": 0.0}, {"note": "", "v": 1.0}, {"note": "doesn\u0027t match", "v": 0.0}, {"note": "doesn\u0027t match", "v": 0.0}, {"note": "", "v": 1.0}, {"note": "", "v": 1.0}, {"note": "doesn\u0027t match", "v": 0.0}, {"note": "", "v": 1.0}, {"note": "", "v": 1.0}, {"note": "doesn\u0027t match", "v": 0.0}, {"note": "doesn\u0027t match", "v": 0.0}, {"note": "doesn\u0027t match", "v": 0.0}, {"note": "doesn\u0027t match", "v": 0.0}, {"note": "doesn\u0027t match", "v": 0.0}, {"note": "doesn\u0027t match", "v": 0.0}, {"note": "", "v": 1.0}, {"note": "doesn\u0027t match", "v": 0.0}, {"note": "", "v": 1.0}], "latency": 0.701978156999985, "name": "Gemma 3 1B", "weak": ""}]}, live = null, sentTo = [];
+  const cases = [...document.querySelectorAll('.case')], total = data.models.length, n = data.examples.length;
+  const complete = data.models.every(m => m.cells.every(Boolean));
+  const calls = total * n;
+
+  const filters = [...document.querySelectorAll('[name=show]')];
+  function filter(value) {
+    let shown = 0;
+    for (const c of cases) {
+      const missed = c.dataset.missed.split(' ');
+      const show = value === 'any' || (value === 'all' ? missed.length === total : missed.includes(value));
+      c.hidden = !show;
+      shown += show;
+    }
+    for (const f of filters) f.checked = f.value === value;
+    document.getElementById('none').hidden = shown > 0;
+  }
+  for (const f of filters) f.addEventListener('change', () => filter(f.value));
+  const go = el => el && el.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+
+  const scan = scanPanel(document.getElementById('scan'), data, {onPick(k) {
+    const target = document.getElementById('case-' + k);
+    if (!target) return;
+    filter('any');
+    cases.forEach(c => c.classList.toggle('hit', c === target));
+    go(target);
+  }});
+
+  function insight() {
+    if (!complete) return;
+    const every = cases.filter(c => c.dataset.missed.split(' ').length === total).length;
+    if (every && total > 1) scan.foot(`${every} example${every === 1 ? ' was' : 's were'} missed by every model. Check the expected answer${every === 1 ? '' : 's'} first.`,
+      scan.button('Review ' + (every === 1 ? 'it' : 'them'), () => { filter('all'); go(document.querySelector('.filters')); }));
+    else if (cases.length) scan.foot(`${cases.length} of ${n} examples were missed by at least one model.`,
+      scan.button('See failures', () => go(document.querySelector('.filters'))));
+    else scan.foot('Every model got every example right.');
+  }
+
+  if (!live) {
+    scan.action(scan.button('Replay', scan.replay));
+    insight();
+  } else {
+    const post = path => fetch(`${path}${path.includes('?') ? '&' : '?'}b=${encodeURIComponent(live)}`, {method: 'POST', headers: {'X-JYM': '1'}});
+    const where = sentTo.length ? `Examples are sent to ${sentTo.join(', ')}.` : 'Everything stays on this machine.';
+    const saved = data.models.reduce((sum, m) => sum + m.cells.filter(Boolean).length, 0);
+    let failed = '';
+
+    async function run(refresh) {
+      const reply = await post(refresh ? '/run?refresh=1' : '/run').catch(() => null);
+      if (!reply || !reply.ok) return scan.foot(reply ? 'Could not start: ' + (await reply.json()).error : 'Could not reach jym. Is it still running?', scan.button('Try again', () => run(refresh)));
+      if (refresh) scan.clear();
+      follow();
+    }
+    async function follow() {
+      const stop = scan.button('Stop', () => { stop.disabled = true; stop.textContent = 'Stopping after this answer'; post('/stop'); });
+      scan.action(stop);
+      const title = document.querySelector('h1'), before = title.textContent;
+      title.textContent = "Bank support routing is running";
+      let missed = 0;
+      for (;;) {
+        const p = await fetch('/progress?b=' + encodeURIComponent(live)).then(r => r.json()).catch(() => null);
+        if (!p) {
+          if (++missed > 4) { scan.action(); return scan.foot('Lost contact with jym. Is it still running?', scan.button('Reload', () => location.reload())); }
+        } else {
+          missed = 0;
+          if (p.models) {
+            scan.update(p.models);
+            const done = p.models.reduce((sum, m) => sum + m.cells.filter(Boolean).length, 0);
+            scan.foot(`${done} of ${calls} answers in. ${where}`);
+          }
+          const now = document.createElement('span');
+          now.textContent = p.now ? 'Latest answer: ' + p.now : 'Asking the first model';
+          scan.status(now.innerHTML);
+          if (!p.running) {
+            if (!p.error) return location.reload();
+            failed = p.error; title.textContent = before; scan.status(''); return ready();
+          }
+        }
+        await new Promise(r => setTimeout(r, 400));
+      }
+    }
+    function ready() {
+      if (complete && !failed) {
+        scan.action(scan.button('Run again', () => {
+          scan.foot(`Ask every model again? That is ${calls} calls. ${where}`,
+            scan.button('Run ' + calls + ' calls', () => run(true)), scan.button('Cancel', insight));
+        }));
+        return insight();
+      }
+      scan.action();
+      const left = calls - saved;
+      scan.foot(failed || `${left} call${left === 1 ? '' : 's'} to make${saved ? `, ${saved} already saved` : ''}. ${where}`,
+        scan.button(failed ? 'Run again' : 'Run benchmark', () => { failed = ''; run(false); }));
+    }
+    fetch('/progress?b=' + encodeURIComponent(live)).then(r => r.json()).then(p => {
+      if (p.running) return follow();
+      if (p.error) failed = p.error;
+      ready();
+    });
+  }
+}
+</script>
+</body></html>
