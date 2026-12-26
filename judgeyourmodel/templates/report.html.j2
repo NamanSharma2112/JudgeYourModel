@@ -40,12 +40,12 @@ th{font-weight:600}thead th{font-size:14px;color:var(--soft);font-weight:500}
 .filters input{position:absolute;opacity:0}
 .case{border-top:1px solid var(--line);padding:24px 0}
 .case h3{font-size:17px;margin:0 0 10px}.case h3 span{font-weight:400;color:var(--soft)}
-.pair{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:24px;align-items:start}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.1fr);gap:24px;align-items:start}
 .pair.short{grid-template-columns:minmax(0,1fr)}
 pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace}
 .input{background:var(--panel);padding:14px;border-radius:6px;max-height:420px;overflow:auto}
 .input img{max-width:100%}
-.case td{overflow-wrap:anywhere;min-width:190px}
+.case td{overflow-wrap:anywhere;min-width:112px}.case th,.case td{padding:8px}
 td.bad{background:var(--badbg);color:var(--bad)}
 td.bad::before{content:"✗ ";font-weight:700}
 summary{cursor:pointer;font-size:14px;color:var(--soft);padding:10px 0}
@@ -55,7 +55,7 @@ details h4{font-size:14px;margin:12px 0 4px}
 @media(max-width:760px){
 .row{grid-template-columns:1fr 1fr;gap:12px 20px}.row.head{display:none}.row:not(.head)>.name,.row>.acc{grid-column:1/-1}
 .label{display:block;font-size:14px;color:var(--soft)}.board{margin-top:28px}
-.pair{grid-template-columns:minmax(0,1fr)}}
+.pair{grid-template-columns:minmax(0,1fr)}.case td{min-width:190px}}
 </style>
 </head>
 <body><main>

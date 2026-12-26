@@ -1,0 +1,2315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Invoice field extraction: model benchmark</title>
+<meta name="claude:search" content="A model benchmark report for Invoice field extraction. It compares accuracy, latency and cost for 4 models on 30 examples, and shows the failed examples side by side.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#191919);--ink:light-dark(#191919,#efefef);--soft:light-dark(#5f5f5f,#a3a3a3);
+--line:light-dark(#e2e2e2,#363636);--panel:light-dark(#f4f6f8,#222427);--bar:light-dark(#257de0,#338ced);
+--badbg:light-dark(#fde9e7,#46211f);--bad:light-dark(#a8201a,#ffb0a8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1160px;margin:auto;padding:40px 20px 80px}
+h1{font-size:clamp(28px,4vw,42px);line-height:1.1;letter-spacing:-.02em;margin:6px 0 12px;max-width:24ch;text-wrap:balance}
+h2{font-size:24px;letter-spacing:-.01em;margin:56px 0 6px}
+p{margin:0 0 12px;max-width:70ch}.soft{color:var(--soft)}small,.small{font-size:14px}
+.lead{font-size:18px}
+.row{display:grid;grid-template-columns:1.1fr 1.5fr 1fr 1fr;gap:28px;padding:18px 0;border-top:1px solid var(--line);align-items:start}
+.row.head{border:0;padding:36px 0 8px;font-size:14px;color:var(--soft)}
+.name{font-weight:600;overflow-wrap:anywhere}.name small{display:block;font-weight:400;color:var(--soft)}
+.big{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
+.tag{font-size:13px;font-weight:600;margin-left:6px}
+.track{position:relative;height:14px;margin:6px 0;border-bottom:0;background:var(--panel)}
+.fill{height:100%;background:var(--bar);border-radius:0 4px 4px 0}
+.range{position:absolute;top:50%;height:2px;margin-top:-1px;background:var(--ink)}
+.range::before,.range::after{content:"";position:absolute;top:-4px;width:2px;height:10px;background:var(--ink)}
+.range::after{right:0}
+.label{display:none}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600}thead th{font-size:14px;color:var(--soft);font-weight:500}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+.filters label{border:1px solid var(--line);border-radius:6px;padding:9px 14px;cursor:pointer;font-size:15px}
+.filters label:has(:checked){background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.filters label:has(:focus-visible){outline:3px solid var(--bar);outline-offset:2px}
+.filters input{position:absolute;opacity:0}
+.case{border-top:1px solid var(--line);padding:24px 0}
+.case h3{font-size:17px;margin:0 0 10px}.case h3 span{font-weight:400;color:var(--soft)}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.1fr);gap:24px;align-items:start}
+.pair.short{grid-template-columns:minmax(0,1fr)}
+pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace}
+.input{background:var(--panel);padding:14px;border-radius:6px;max-height:420px;overflow:auto}
+.input img{max-width:100%}
+.case td{overflow-wrap:anywhere;min-width:112px}.case th,.case td{padding:8px}
+td.bad{background:var(--badbg);color:var(--bad)}
+td.bad::before{content:"✗ ";font-weight:700}
+summary{cursor:pointer;font-size:14px;color:var(--soft);padding:10px 0}
+details h4{font-size:14px;margin:12px 0 4px}
+.warn{background:var(--panel);padding:14px 16px;border-radius:6px;margin-top:20px;max-width:none}
+[hidden]{display:none!important}
+@media(max-width:760px){
+.row{grid-template-columns:1fr 1fr;gap:12px 20px}.row.head{display:none}.row:not(.head)>.name,.row>.acc{grid-column:1/-1}
+.label{display:block;font-size:14px;color:var(--soft)}.board{margin-top:28px}
+.pair{grid-template-columns:minmax(0,1fr)}.case td{min-width:190px}}
+</style>
+</head>
+<body><main>
+<p class="soft">Invoice field extraction · 30 examples · 26 December 2026</p>
+<h1>Qwen2.5 1.5B is the most accurate, with 26 of 30 right</h1>
+<p class="lead">Its lead over every other model is larger than chance would explain on 30 examples.</p>
+
+<section class="board" aria-label="Results per model">
+<div class="row head"><div>Model</div><div>Accuracy, with 95% range</div><div>Median latency</div><div>API cost per 1,000 examples</div></div>
+<div class="row">
+  <div class="name">Qwen2.5 1.5B
+    <small>Ran on this machine</small></div>
+  <div class="acc"><span class="label">Accuracy, with 95% range</span>
+    <span class="big">87%</span> <span class="soft small">26 of 30 right</span>
+    <div class="track" title="87%; the true rate is probably between 70% and 95%">
+      <div class="fill" style="width:86.67%"></div>
+      <div class="range" style="left:70.32%;width:24.37%"></div></div>
+    <span class="soft small">70% to 95%</span></div>
+  <div><span class="label">Median latency</span>
+    <span class="big">8.7 s</span>    <div class="track" title="Median 8.7 s, 95th percentile 9.5 s"><div class="fill" style="width:100.0%"></div></div>
+    <span class="soft small">95th percentile 9.5 s</span></div>
+  <div><span class="label">API cost per 1,000 examples</span>
+    <span class="big">$0</span>    <div class="soft small">Runs locally; hardware not counted</div></div>
+</div>
+<div class="row">
+  <div class="name">Gemma 3 1B
+    <small>Ran on this machine</small></div>
+  <div class="acc"><span class="label">Accuracy, with 95% range</span>
+    <span class="big">30%</span> <span class="soft small">9 of 30 right</span>
+    <div class="track" title="30%; the true rate is probably between 17% and 48%">
+      <div class="fill" style="width:30.0%"></div>
+      <div class="range" style="left:16.66%;width:31.21%"></div></div>
+    <span class="soft small">17% to 48%</span></div>
+  <div><span class="label">Median latency</span>
+    <span class="big">8.1 s</span>    <div class="track" title="Median 8.1 s, 95th percentile 9.0 s"><div class="fill" style="width:93.51%"></div></div>
+    <span class="soft small">95th percentile 9.0 s</span></div>
+  <div><span class="label">API cost per 1,000 examples</span>
+    <span class="big">$0</span>    <div class="soft small">Runs locally; hardware not counted</div></div>
+</div>
+<div class="row">
+  <div class="name">Llama 3.2 1B
+    <small>Ran on this machine</small></div>
+  <div class="acc"><span class="label">Accuracy, with 95% range</span>
+    <span class="big">17%</span> <span class="soft small">5 of 30 right</span>
+    <div class="track" title="17%; the true rate is probably between 7% and 34%">
+      <div class="fill" style="width:16.67%"></div>
+      <div class="range" style="left:7.34%;width:26.23%"></div></div>
+    <span class="soft small">7% to 34%</span></div>
+  <div><span class="label">Median latency</span>
+    <span class="big">7.7 s</span>    <div class="track" title="Median 7.7 s, 95th percentile 9.2 s"><div class="fill" style="width:88.96%"></div></div>
+    <span class="soft small">95th percentile 9.2 s</span></div>
+  <div><span class="label">API cost per 1,000 examples</span>
+    <span class="big">$0</span>    <div class="soft small">Runs locally; hardware not counted</div></div>
+</div>
+<div class="row">
+  <div class="name">Qwen2.5 0.5B
+    <small>Ran on this machine</small></div>
+  <div class="acc"><span class="label">Accuracy, with 95% range</span>
+    <span class="big">10%</span> <span class="soft small">3 of 30 right</span>
+    <div class="track" title="10%; the true rate is probably between 3% and 26%">
+      <div class="fill" style="width:10.0%"></div>
+      <div class="range" style="left:3.46%;width:22.16%"></div></div>
+    <span class="soft small">3% to 26%</span></div>
+  <div><span class="label">Median latency</span>
+    <span class="big">5.1 s</span><span class="tag">Fastest</span>    <div class="track" title="Median 5.1 s, 95th percentile 6.5 s"><div class="fill" style="width:58.15%"></div></div>
+    <span class="soft small">95th percentile 6.5 s</span></div>
+  <div><span class="label">API cost per 1,000 examples</span>
+    <span class="big">$0</span>    <div class="soft small">Runs locally; hardware not counted</div></div>
+</div>
+</section>
+
+
+<h2>Accuracy by field</h2>
+<p class="soft">An example counts as right only when every field matches. This is how often each field did.</p>
+<div class="scroll"><table>
+<thead><tr><th>Field</th><th>Compared as</th><th class="num">Qwen2.5 1.5B</th><th class="num">Gemma 3 1B</th><th class="num">Llama 3.2 1B</th><th class="num">Qwen2.5 0.5B</th></tr></thead>
+<tbody><tr><th>vendor</th><td class="soft">text</td><td class="num">100%</td><td class="num">100%</td><td class="num">93%</td><td class="num">93%</td></tr>
+<tr><th>invoice_number</th><td class="soft">text</td><td class="num">97%</td><td class="num">97%</td><td class="num">87%</td><td class="num">77%</td></tr>
+<tr><th>invoice_date</th><td class="soft">date</td><td class="num">93%</td><td class="num">93%</td><td class="num">97%</td><td class="num">90%</td></tr>
+<tr><th>total</th><td class="soft">number</td><td class="num">100%</td><td class="num">83%</td><td class="num">87%</td><td class="num">57%</td></tr>
+<tr><th>currency</th><td class="soft">text</td><td class="num">100%</td><td class="num">100%</td><td class="num">80%</td><td class="num">43%</td></tr>
+<tr><th>po_number</th><td class="soft">text</td><td class="num">97%</td><td class="num">33%</td><td class="num">33%</td><td class="num">30%</td></tr>
+</tbody></table></div>
+
+<h2>Failed examples</h2>
+<p class="soft">28 of 30 examples were missed by at least one model. The most missed come first: if every model gets one wrong, check the expected answer too.</p>
+<div class="filters" role="radiogroup" aria-label="Show failures">
+<label><input type="radio" name="show" value="any" checked>Any model (28)</label>
+<label><input type="radio" name="show" value="all">Every model (2)</label>
+<label><input type="radio" name="show" value="0">Qwen2.5 0.5B (27)</label>
+<label><input type="radio" name="show" value="1">Qwen2.5 1.5B (4)</label>
+<label><input type="radio" name="show" value="2">Llama 3.2 1B (25)</label>
+<label><input type="radio" name="show" value="3">Gemma 3 1B (21)</label>
+</div>
+<p id="none" class="soft" hidden>No failures here.</p>
+<article class="case" data-missed="0 1 2 3">
+<h3>Example inv-12 <span>missed by every model</span></h3>
+<div class="pair">
+<div class="input" tabindex="0" aria-label="Input">
+<pre>INV0ICE   VE66429
+Issued 29 Jul 2026   Pay by 12 Sep 2026
+Seller: Vela Logistics BV     Buyer: Delmar Hotels
+P.O. PO-46493
+Description / Qty / Amount
+Managed server, monthly / 2 / €438.00
+Logo revisions / 2 / €190.00
+Alarm maintenance / 1 / €180.00
+Excl. tax €808.00   Tax €161.60   Incl. tax €969.60
+Thank you for your business</pre></div>
+<div><div class="scroll"><table>
+<thead><tr><th>Field</th><th>Expected</th><th>Qwen2.5 0.5B</th><th>Qwen2.5 1.5B</th><th>Llama 3.2 1B</th><th>Gemma 3 1B</th></tr></thead>
+<tbody>
+<tr><th>vendor</th><td>Vela Logistics BV</td>
+<td>Vela Logistics BV</td><td>Vela Logistics BV</td><td>Vela Logistics BV</td><td>Vela Logistics BV</td></tr>
+<tr><th>invoice_number</th><td>VE66429</td>
+<td>VE66429</td><td>VE66429</td><td class="bad">INV0ICE</td><td>VE66429</td></tr>
+<tr><th>invoice_date</th><td>2026-07-29</td>
+<td>2026-07-29</td><td>2026-07-29</td><td>2026-07-29</td><td>2026-07-29</td></tr>
+<tr><th>total</th><td>969.60</td>
+<td class="bad">{&#34;USD&#34;: &#34;969.60&#34;}</td><td>€969.60</td><td>969.60</td><td>969.60</td></tr>
+<tr><th>currency</th><td>EUR</td>
+<td class="bad">USD</td><td>EUR</td><td>EUR</td><td>EUR</td></tr>
+<tr><th>po_number</th><td>PO-46493</td>
+<td class="bad">(none)</td><td class="bad">(none)</td><td class="bad">(none)</td><td class="bad">(none)</td></tr>
+</tbody></table></div>
+<details><summary>Raw answers and reasons</summary>
+<h4>Qwen2.5 0.5B: wrong: total, currency, po_number</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Vela Logistics BV&#34;,
+  &#34;invoice_number&#34;: &#34;VE66429&#34;,
+  &#34;invoice_date&#34;: &#34;2026-07-29&#34;,
+  &#34;total&#34;: {
+    &#34;USD&#34;: &#34;969.60&#34;
+  },
+  &#34;currency&#34;: &#34;USD&#34;,
+  &#34;po_number&#34;: null
+}
+```</pre><h4>Qwen2.5 1.5B: wrong: po_number</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Vela Logistics BV&#34;,
+  &#34;invoice_number&#34;: &#34;VE66429&#34;,
+  &#34;invoice_date&#34;: &#34;2026-07-29&#34;,
+  &#34;total&#34;: &#34;€969.60&#34;,
+  &#34;currency&#34;: &#34;EUR&#34;,
+  &#34;po_number&#34;: null
+}
+```</pre><h4>Llama 3.2 1B: wrong: invoice_number, po_number</h4><pre>Here&#39;s the JSON object with the extracted fields:
+
+```json
+{
+  &#34;vendor&#34;: &#34;Vela Logistics BV&#34;,
+  &#34;invoice_number&#34;: &#34;INV0ICE&#34;,
+  &#34;invoice_date&#34;: &#34;2026-07-29&#34;,
+  &#34;total&#34;: 969.60,
+  &#34;currency&#34;: &#34;EUR&#34;,
+  &#34;po_number&#34;: null
+}
+```
+
+Let me know if you need any further assistance!</pre><h4>Gemma 3 1B: wrong: po_number</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Vela Logistics BV&#34;,
+  &#34;invoice_number&#34;: &#34;VE66429&#34;,
+  &#34;invoice_date&#34;: &#34;2026-07-29&#34;,
+  &#34;total&#34;: &#34;969.60&#34;,
+  &#34;currency&#34;: &#34;EUR&#34;,
+  &#34;po_number&#34;: null
+}
+```</pre></details></div>
+</div></article>
+<article class="case" data-missed="0 1 2 3">
+<h3>Example inv-18 <span>missed by every model</span></h3>
+<div class="pair">
+<div class="input" tabindex="0" aria-label="Input">
+<pre>INV0ICE   2026/225
+Issued 09 Nov 2026   Pay by 09 Dec 2026
+Seller: Mirabel Catering     Buyer: Orchard School Trust
+P.O. PO-71078
+Description / Qty / Amount
+Cable, 100 m reel / 1 / £87.35
+Nitrile gloves, case / 2 / £122.40
+Excl. tax £209.75   Tax £16.78   Incl. tax £226.53
+Thank you for your business</pre></div>
+<div><div class="scroll"><table>
+<thead><tr><th>Field</th><th>Expected</th><th>Qwen2.5 0.5B</th><th>Qwen2.5 1.5B</th><th>Llama 3.2 1B</th><th>Gemma 3 1B</th></tr></thead>
+<tbody>
+<tr><th>vendor</th><td>Mirabel Catering</td>
+<td>Mirabel Catering</td><td>Mirabel Catering</td><td>Mirabel Catering</td><td>Mirabel Catering</td></tr>
+<tr><th>invoice_number</th><td>2026/225</td>
+<td class="bad">INV0ICE</td><td class="bad">INV0ICE 2026/225</td><td class="bad">INV0ICE</td><td class="bad">2026-225</td></tr>
+<tr><th>invoice_date</th><td>2026-11-09</td>
+<td>2026-11-09</td><td>2026-11-09</td><td class="bad">2026-09-09</td><td>2026-11-09</td></tr>
+<tr><th>total</th><td>226.53</td>
+<td class="bad">$87.35 + $122.40 + $209.75 = $222.45</td><td>£226.53</td><td>226.53</td><td>£226.53</td></tr>
+<tr><th>currency</th><td>GBP</td>
+<td class="bad">USD</td><td>GBP</td><td>GBP</td><td>GBP</td></tr>
+<tr><th>po_number</th><td>PO-71078</td>
+<td class="bad">(none)</td><td>PO-71078</td><td class="bad">(none)</td><td class="bad">(none)</td></tr>
+</tbody></table></div>
+<details><summary>Raw answers and reasons</summary>
+<h4>Qwen2.5 0.5B: wrong: invoice_number, total, currency, po_number</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Mirabel Catering&#34;,
+  &#34;invoice_number&#34;: &#34;INV0ICE&#34;,
+  &#34;invoice_date&#34;: &#34;2026-11-09&#34;,
+  &#34;total&#34;: &#34;$87.35 + $122.40 + $209.75 = $222.45&#34;,
+  &#34;currency&#34;: &#34;USD&#34;,
+  &#34;po_number&#34;: null
+}
+```</pre><h4>Qwen2.5 1.5B: wrong: invoice_number</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Mirabel Catering&#34;,
+  &#34;invoice_number&#34;: &#34;INV0ICE 2026/225&#34;,
+  &#34;invoice_date&#34;: &#34;2026-11-09&#34;,
+  &#34;total&#34;: &#34;£226.53&#34;,
+  &#34;currency&#34;: &#34;GBP&#34;,
+  &#34;po_number&#34;: &#34;PO-71078&#34;
+}
+```</pre><h4>Llama 3.2 1B: wrong: invoice_number, invoice_date, po_number</h4><pre>Here&#39;s the JSON object with the extracted fields:
+
+```json
+{
+  &#34;vendor&#34;: &#34;Mirabel Catering&#34;,
+  &#34;invoice_number&#34;: &#34;INV0ICE&#34;,
+  &#34;invoice_date&#34;: &#34;2026-09-09&#34;,
+  &#34;total&#34;: 226.53,
+  &#34;currency&#34;: &#34;GBP&#34;,
+  &#34;po_number&#34;: null
+}
+```
+
+Note that the currency is GBP (British Pound) and the PO number is null as per your request.</pre><h4>Gemma 3 1B: wrong: invoice_number, po_number</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Mirabel Catering&#34;,
+  &#34;invoice_number&#34;: &#34;2026-225&#34;,
+  &#34;invoice_date&#34;: &#34;2026-11-09&#34;,
+  &#34;total&#34;: &#34;£226.53&#34;,
+  &#34;currency&#34;: &#34;GBP&#34;,
+  &#34;po_number&#34;: null
+}
+```</pre></details></div>
+</div></article>
+<article class="case" data-missed="0 2 3">
+<h3>Example inv-02 <span>missed by 3 of 4</span></h3>
+<div class="pair">
+<div class="input" tabindex="0" aria-label="Input">
+<pre>To Orchard School Trust
+From Halden &amp; Sons Ltd
+24 January 2026
+
+Tax invoice INV-8104
+Purchase order PO-21889
+- 1 Managed server, monthly @ €219.00
+- 2 A4 paper, 80gsm, box @ €24.50
+- 12 Hydraulic seal kit @ €133.90
+Net €1,874.80 / VAT €374.96 / Gross €2,249.76
+Payment by 7 February 2026</pre></div>
+<div><div class="scroll"><table>
+<thead><tr><th>Field</th><th>Expected</th><th>Qwen2.5 0.5B</th><th>Qwen2.5 1.5B</th><th>Llama 3.2 1B</th><th>Gemma 3 1B</th></tr></thead>
+<tbody>
+<tr><th>vendor</th><td>Halden &amp; Sons Ltd</td>
+<td>Halden &amp; Sons Ltd</td><td>Halden &amp; Sons Ltd</td><td>Halden &amp; Sons Ltd</td><td>Halden &amp; Sons Ltd</td></tr>
+<tr><th>invoice_number</th><td>INV-8104</td>
+<td>INV-8104</td><td>INV-8104</td><td>INV-8104</td><td>INV-8104</td></tr>
+<tr><th>invoice_date</th><td>2026-01-24</td>
+<td>2026-01-24</td><td>2026-01-24</td><td>2026-01-24</td><td>2026-01-24</td></tr>
+<tr><th>total</th><td>2249.76</td>
+<td class="bad">{&#34;currency&#34;: &#34;EUR&#34;, &#34;amount&#34;: &#34;2249.76&#34;}</td><td>2,249.76</td><td>2249.76</td><td class="bad">1874.80</td></tr>
+<tr><th>currency</th><td>EUR</td>
+<td class="bad">USD</td><td>EUR</td><td>EUR</td><td>EUR</td></tr>
+<tr><th>po_number</th><td>PO-21889</td>
+<td class="bad">(none)</td><td>PO-21889</td><td class="bad">(none)</td><td class="bad">(none)</td></tr>
+</tbody></table></div>
+<details><summary>Raw answers and reasons</summary>
+<h4>Qwen2.5 0.5B: wrong: total, currency, po_number</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Halden &amp; Sons Ltd&#34;,
+  &#34;invoice_number&#34;: &#34;INV-8104&#34;,
+  &#34;invoice_date&#34;: &#34;2026-01-24&#34;,
+  &#34;total&#34;: {
+    &#34;currency&#34;: &#34;EUR&#34;,
+    &#34;amount&#34;: 2249.76
+  },
+  &#34;currency&#34;: &#34;USD&#34;,
+  &#34;po_number&#34;: null
+}
+```</pre><h4>Qwen2.5 1.5B: right</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Halden &amp; Sons Ltd&#34;,
+  &#34;invoice_number&#34;: &#34;INV-8104&#34;,
+  &#34;invoice_date&#34;: &#34;2026-01-24&#34;,
+  &#34;total&#34;: &#34;2,249.76&#34;,
+  &#34;currency&#34;: &#34;EUR&#34;,
+  &#34;po_number&#34;: &#34;PO-21889&#34;
+}
+```</pre><h4>Llama 3.2 1B: wrong: po_number</h4><pre>Here&#39;s the JSON object with the extracted fields:
+
+```json
+{
+  &#34;vendor&#34;: &#34;Halden &amp; Sons Ltd&#34;,
+  &#34;invoice_number&#34;: &#34;INV-8104&#34;,
+  &#34;invoice_date&#34;: &#34;2026-01-24&#34;,
+  &#34;total&#34;: 2249.76,
+  &#34;currency&#34;: &#34;EUR&#34;,
+  &#34;po_number&#34;: null
+}
+```
+
+Note that the currency is set to EUR, which corresponds to the Eurozone (€).</pre><h4>Gemma 3 1B: wrong: total, po_number</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Halden &amp; Sons Ltd&#34;,
+  &#34;invoice_number&#34;: &#34;INV-8104&#34;,
+  &#34;invoice_date&#34;: &#34;2026-01-24&#34;,
+  &#34;total&#34;: &#34;1874.80&#34;,
+  &#34;currency&#34;: &#34;EUR&#34;,
+  &#34;po_number&#34;: null
+}
+```</pre></details></div>
+</div></article>
+<article class="case" data-missed="0 2 3">
+<h3>Example inv-03 <span>missed by 3 of 4</span></h3>
+<div class="pair">
+<div class="input" tabindex="0" aria-label="Input">
+<pre>From: accounts@example.com
+Subject: Invoice INV-7499 from Mirabel Catering
+
+Hello,
+Please find below our charges for Fenwick Foods, issued February 5, 2026.
+  Nitrile gloves, case, qty 4: £244.80
+With tax of £19.58 the amount due is £264.38, payable by March 22, 2026.
+This relates to your order PO-82963.
+Kind regards
+Mirabel Catering</pre></div>
+<div><div class="scroll"><table>
+<thead><tr><th>Field</th><th>Expected</th><th>Qwen2.5 0.5B</th><th>Qwen2.5 1.5B</th><th>Llama 3.2 1B</th><th>Gemma 3 1B</th></tr></thead>
+<tbody>
+<tr><th>vendor</th><td>Mirabel Catering</td>
+<td>Mirabel Catering</td><td>Mirabel Catering</td><td class="bad">accounts@example.com</td><td>Mirabel Catering</td></tr>
+<tr><th>invoice_number</th><td>INV-7499</td>
+<td>INV-7499</td><td>INV-7499</td><td>INV-7499</td><td>INV-7499</td></tr>
+<tr><th>invoice_date</th><td>2026-02-05</td>
+<td>2026-02-05</td><td>2026-02-05</td><td>2026-02-05</td><td>2026-02-05</td></tr>
+<tr><th>total</th><td>264.38</td>
+<td>$264.38</td><td>£264.38</td><td>264.38</td><td>£264.38</td></tr>
+<tr><th>currency</th><td>GBP</td>
+<td class="bad">USD</td><td>GBP</td><td class="bad">USD</td><td>GBP</td></tr>
+<tr><th>po_number</th><td>PO-82963</td>
+<td class="bad">(none)</td><td>PO-82963</td><td class="bad">(none)</td><td class="bad">(none)</td></tr>
+</tbody></table></div>
+<details><summary>Raw answers and reasons</summary>
+<h4>Qwen2.5 0.5B: wrong: currency, po_number</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Mirabel Catering&#34;,
+  &#34;invoice_number&#34;: &#34;INV-7499&#34;,
+  &#34;invoice_date&#34;: &#34;2026-02-05&#34;,
+  &#34;total&#34;: &#34;$264.38&#34;,
+  &#34;currency&#34;: &#34;USD&#34;,
+  &#34;po_number&#34;: null
+}
+```</pre><h4>Qwen2.5 1.5B: right</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Mirabel Catering&#34;,
+  &#34;invoice_number&#34;: &#34;INV-7499&#34;,
+  &#34;invoice_date&#34;: &#34;2026-02-05&#34;,
+  &#34;total&#34;: &#34;£264.38&#34;,
+  &#34;currency&#34;: &#34;GBP&#34;,
+  &#34;po_number&#34;: &#34;PO-82963&#34;
+}
+```</pre><h4>Llama 3.2 1B: wrong: vendor, currency, po_number</h4><pre>Here&#39;s the JSON object with the extracted fields:
+
+```json
+{
+  &#34;vendor&#34;: &#34;accounts@example.com&#34;,
+  &#34;invoice_number&#34;: &#34;INV-7499&#34;,
+  &#34;invoice_date&#34;: &#34;2026-02-05&#34;,
+  &#34;total&#34;: 264.38,
+  &#34;currency&#34;: &#34;USD&#34;,
+  &#34;po_number&#34;: null
+}
+```
+
+Note that the `po_number` is set to `null`, as it&#39;s not provided in the given text.</pre><h4>Gemma 3 1B: wrong: po_number</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Mirabel Catering&#34;,
+  &#34;invoice_number&#34;: &#34;INV-7499&#34;,
+  &#34;invoice_date&#34;: &#34;2026-02-05&#34;,
+  &#34;total&#34;: &#34;£264.38&#34;,
+  &#34;currency&#34;: &#34;GBP&#34;,
+  &#34;po_number&#34;: null
+}
+```</pre></details></div>
+</div></article>
+<article class="case" data-missed="0 2 3">
+<h3>Example inv-05 <span>missed by 3 of 4</span></h3>
+<div class="pair">
+<div class="input" tabindex="0" aria-label="Input">
+<pre>STATEMENT AND INVOICE
+Oakline Dental Supply
+
+Bill to: Ridgeway Clinic
+Order date: 2026-02-14
+Invoice date: 2026-02-23
+Invoice #OA17812
+PO number: PO-36995
+Door hanger printing (1000) €420.00
+House blend beans, 5 kg (3) €222.00
+Tax: €160.50
+This invoice: €802.50
+Previous balance: €556.00 (already paid, thank you)</pre></div>
+<div><div class="scroll"><table>
+<thead><tr><th>Field</th><th>Expected</th><th>Qwen2.5 0.5B</th><th>Qwen2.5 1.5B</th><th>Llama 3.2 1B</th><th>Gemma 3 1B</th></tr></thead>
+<tbody>
+<tr><th>vendor</th><td>Oakline Dental Supply</td>
+<td>Oakline Dental Supply</td><td>Oakline Dental Supply</td><td>Oakline Dental Supply</td><td>Oakline Dental Supply</td></tr>
+<tr><th>invoice_number</th><td>OA17812</td>
+<td>OA17812</td><td>OA17812</td><td>OA17812</td><td>OA17812</td></tr>
+<tr><th>invoice_date</th><td>2026-02-23</td>
+<td>2026-02-23</td><td>2026-02-23</td><td>2026-02-23</td><td>2026-02-23</td></tr>
+<tr><th>total</th><td>802.50</td>
+<td class="bad">{&#34;amount&#34;: {&#34;usd&#34;: &#34;802.5&#34;, &#34;currency&#34;: &#34;USD&#34;}}</td><td>€802.50</td><td>802.50</td><td>802.50</td></tr>
+<tr><th>currency</th><td>EUR</td>
+<td class="bad">USD</td><td>EUR</td><td>EUR</td><td>EUR</td></tr>
+<tr><th>po_number</th><td>PO-36995</td>
+<td class="bad">(none)</td><td>PO-36995</td><td class="bad">(none)</td><td class="bad">(none)</td></tr>
+</tbody></table></div>
+<details><summary>Raw answers and reasons</summary>
+<h4>Qwen2.5 0.5B: wrong: total, currency, po_number</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Oakline Dental Supply&#34;,
+  &#34;invoice_number&#34;: &#34;OA17812&#34;,
+  &#34;invoice_date&#34;: &#34;2026-02-23&#34;,
+  &#34;total&#34;: {
+    &#34;amount&#34;: {
+      &#34;usd&#34;: 802.5,
+      &#34;currency&#34;: &#34;USD&#34;
+    }
+  },
+  &#34;currency&#34;: &#34;USD&#34;,
+  &#34;po_number&#34;: null
+}
+```</pre><h4>Qwen2.5 1.5B: right</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Oakline Dental Supply&#34;,
+  &#34;invoice_number&#34;: &#34;OA17812&#34;,
+  &#34;invoice_date&#34;: &#34;2026-02-23&#34;,
+  &#34;total&#34;: &#34;€802.50&#34;,
+  &#34;currency&#34;: &#34;EUR&#34;,
+  &#34;po_number&#34;: &#34;PO-36995&#34;
+}
+```</pre><h4>Llama 3.2 1B: wrong: po_number</h4><pre>Here&#39;s the JSON object with the extracted fields:
+
+```json
+{
+  &#34;vendor&#34;: &#34;Oakline Dental Supply&#34;,
+  &#34;invoice_number&#34;: &#34;OA17812&#34;,
+  &#34;invoice_date&#34;: &#34;2026-02-23&#34;,
+  &#34;total&#34;: 802.50,
+  &#34;currency&#34;: &#34;EUR&#34;,
+  &#34;po_number&#34;: null
+}
+```
+
+Note that I&#39;ve assumed the currency is EUR based on the invoice amount and PO number provided in the text.</pre><h4>Gemma 3 1B: wrong: po_number</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Oakline Dental Supply&#34;,
+  &#34;invoice_number&#34;: &#34;OA17812&#34;,
+  &#34;invoice_date&#34;: &#34;2026-02-23&#34;,
+  &#34;total&#34;: &#34;802.50&#34;,
+  &#34;currency&#34;: &#34;EUR&#34;,
+  &#34;po_number&#34;: null
+}
+```</pre></details></div>
+</div></article>
+<article class="case" data-missed="0 2 3">
+<h3>Example inv-06 <span>missed by 3 of 4</span></h3>
+<div class="pair">
+<div class="input" tabindex="0" aria-label="Input">
+<pre>INV0ICE   INV-6924
+Issued 31 Oct 2026   Pay by 30 Nov 2026
+Seller: Studio Farrow     Buyer: Orchard School Trust
+P.O. PO-41994
+Description / Qty / Amount
+Hydraulic seal kit / 3 / $401.70
+Excl. tax $401.70   Tax $0.00   Incl. tax $401.70
+Thank you for your business</pre></div>
+<div><div class="scroll"><table>
+<thead><tr><th>Field</th><th>Expected</th><th>Qwen2.5 0.5B</th><th>Qwen2.5 1.5B</th><th>Llama 3.2 1B</th><th>Gemma 3 1B</th></tr></thead>
+<tbody>
+<tr><th>vendor</th><td>Studio Farrow</td>
+<td>Studio Farrow</td><td>Studio Farrow</td><td>Studio Farrow</td><td>Studio Farrow</td></tr>
+<tr><th>invoice_number</th><td>INV-6924</td>
+<td class="bad">INV0ICE</td><td>INV-6924</td><td>INV-6924</td><td>INV-6924</td></tr>
+<tr><th>invoice_date</th><td>2026-10-31</td>
+<td class="bad">2026-11-30</td><td>2026-10-31</td><td>31 Oct 2026</td><td>2026-10-31</td></tr>
+<tr><th>total</th><td>401.70</td>
+<td>$401.70</td><td>$401.70</td><td>$401.70</td><td>$401.70</td></tr>
+<tr><th>currency</th><td>USD</td>
+<td>USD</td><td>USD</td><td>USD</td><td>USD</td></tr>
+<tr><th>po_number</th><td>PO-41994</td>
+<td class="bad">(none)</td><td>PO-41994</td><td class="bad">(none)</td><td class="bad">(none)</td></tr>
+</tbody></table></div>
+<details><summary>Raw answers and reasons</summary>
+<h4>Qwen2.5 0.5B: wrong: invoice_number, invoice_date, po_number</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Studio Farrow&#34;,
+  &#34;invoice_number&#34;: &#34;INV0ICE&#34;,
+  &#34;invoice_date&#34;: &#34;2026-11-30&#34;,
+  &#34;total&#34;: &#34;$401.70&#34;,
+  &#34;currency&#34;: &#34;USD&#34;,
+  &#34;po_number&#34;: null
+}
+```</pre><h4>Qwen2.5 1.5B: right</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Studio Farrow&#34;,
+  &#34;invoice_number&#34;: &#34;INV-6924&#34;,
+  &#34;invoice_date&#34;: &#34;2026-10-31&#34;,
+  &#34;total&#34;: &#34;$401.70&#34;,
+  &#34;currency&#34;: &#34;USD&#34;,
+  &#34;po_number&#34;: &#34;PO-41994&#34;
+}
+```</pre><h4>Llama 3.2 1B: wrong: po_number</h4><pre>Here&#39;s the JSON object with the extracted fields:
+
+```json
+{
+    &#34;vendor&#34;: &#34;Studio Farrow&#34;,
+    &#34;invoice_number&#34;: &#34;INV-6924&#34;,
+    &#34;invoice_date&#34;: &#34;31 Oct 2026&#34;,
+    &#34;total&#34;: &#34;$401.70&#34;,
+    &#34;currency&#34;: &#34;USD&#34;,
+    &#34;po_number&#34;: null
+}
+```
+
+Note that the `po_number` field is set to `null`, indicating there&#39;s no buyer&#39;s purchase order number provided in the invoice.</pre><h4>Gemma 3 1B: wrong: po_number</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Studio Farrow&#34;,
+  &#34;invoice_number&#34;: &#34;INV-6924&#34;,
+  &#34;invoice_date&#34;: &#34;2026-10-31&#34;,
+  &#34;total&#34;: &#34;$401.70&#34;,
+  &#34;currency&#34;: &#34;USD&#34;,
+  &#34;po_number&#34;: null
+}
+```</pre></details></div>
+</div></article>
+<article class="case" data-missed="0 1 2">
+<h3>Example inv-07 <span>missed by 3 of 4</span></h3>
+<div class="pair">
+<div class="input" tabindex="0" aria-label="Input">
+<pre>Bluefin Hosting Inc.
+INVOICE
+
+Invoice no: 2026/846
+Date: 2026-09-30
+Due: 2026-10-30
+Bill to: Fenwick Foods
+
+Site visit, half day  4 x €310.00  €1,240.00
+Alarm maintenance  2 x €180.00  €360.00
+House blend beans, 5 kg  3 x €74.00  €222.00
+
+Subtotal €1,822.00
+Tax €364.40
+TOTAL €2,186.40</pre></div>
+<div><div class="scroll"><table>
+<thead><tr><th>Field</th><th>Expected</th><th>Qwen2.5 0.5B</th><th>Qwen2.5 1.5B</th><th>Llama 3.2 1B</th><th>Gemma 3 1B</th></tr></thead>
+<tbody>
+<tr><th>vendor</th><td>Bluefin Hosting Inc.</td>
+<td>Bluefin Hosting Inc.</td><td>Bluefin Hosting Inc.</td><td>Bluefin Hosting Inc.</td><td>Bluefin Hosting Inc.</td></tr>
+<tr><th>invoice_number</th><td>2026/846</td>
+<td>2026/846</td><td>2026/846</td><td>2026/846</td><td>2026/846</td></tr>
+<tr><th>invoice_date</th><td>2026-09-30</td>
+<td>2026-09-30</td><td class="bad">2026-10-30</td><td>2026-09-30</td><td>2026-09-30</td></tr>
+<tr><th>total</th><td>2186.40</td>
+<td class="bad">{&#34;currency&#34;: &#34;USD&#34;, &#34;amount&#34;: {&#34;full&#34;: &#34;2186.4&#34;, &#34;tax&#34;: &#34;364.4&#34;}}</td><td>2,186.40</td><td class="bad">2182.00</td><td>€2,186.40</td></tr>
+<tr><th>currency</th><td>EUR</td>
+<td class="bad">(none)</td><td>EUR</td><td>EUR</td><td>EUR</td></tr>
+<tr><th>po_number</th><td>(none)</td>
+<td>(none)</td><td>(none)</td><td>(none)</td><td>(none)</td></tr>
+</tbody></table></div>
+<details><summary>Raw answers and reasons</summary>
+<h4>Qwen2.5 0.5B: wrong: total, currency</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Bluefin Hosting Inc.&#34;,
+  &#34;invoice_number&#34;: &#34;2026/846&#34;,
+  &#34;invoice_date&#34;: &#34;2026-09-30&#34;,
+  &#34;total&#34;: {
+    &#34;currency&#34;: &#34;USD&#34;,
+    &#34;amount&#34;: {
+      &#34;full&#34;: 2186.4,
+      &#34;tax&#34;: 364.4
+    }
+  },
+  &#34;po_number&#34;: null
+}
+```</pre><h4>Qwen2.5 1.5B: wrong: invoice_date</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Bluefin Hosting Inc.&#34;,
+  &#34;invoice_number&#34;: &#34;2026/846&#34;,
+  &#34;invoice_date&#34;: &#34;2026-10-30&#34;,
+  &#34;total&#34;: &#34;2,186.40&#34;,
+  &#34;currency&#34;: &#34;EUR&#34;,
+  &#34;po_number&#34;: null
+}
+```</pre><h4>Llama 3.2 1B: wrong: total</h4><pre>Here&#39;s the JSON object with the extracted fields:
+
+```json
+{
+  &#34;vendor&#34;: &#34;Bluefin Hosting Inc.&#34;,
+  &#34;invoice_number&#34;: &#34;2026/846&#34;,
+  &#34;invoice_date&#34;: &#34;2026-09-30&#34;,
+  &#34;total&#34;: 2182.00,
+  &#34;currency&#34;: &#34;EUR&#34;,
+  &#34;po_number&#34;: null
+}
+```
+
+Note that I&#39;ve assumed the currency is EUR based on the invoice amount and date, but it&#39;s not explicitly stated in the text. If you need to use a different currency code, please let me know.</pre><h4>Gemma 3 1B: right</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Bluefin Hosting Inc.&#34;,
+  &#34;invoice_number&#34;: &#34;2026/846&#34;,
+  &#34;invoice_date&#34;: &#34;2026-09-30&#34;,
+  &#34;total&#34;: &#34;€2,186.40&#34;,
+  &#34;currency&#34;: &#34;EUR&#34;,
+  &#34;po_number&#34;: null
+}
+```</pre></details></div>
+</div></article>
+<article class="case" data-missed="0 2 3">
+<h3>Example inv-08 <span>missed by 3 of 4</span></h3>
+<div class="pair">
+<div class="input" tabindex="0" aria-label="Input">
+<pre>To Delmar Hotels
+From Tamar Valley Electric
+23 March 2026
+
+Tax invoice INV-7909
+Purchase order PO-83148
+- 12 Logo revisions @ £95.00
+- 4 Alarm maintenance @ £180.00
+- 2500 Door hanger printing @ £0.42
+Net £2,910.00 / VAT £232.80 / Gross £3,142.80
+Payment by 22 April 2026</pre></div>
+<div><div class="scroll"><table>
+<thead><tr><th>Field</th><th>Expected</th><th>Qwen2.5 0.5B</th><th>Qwen2.5 1.5B</th><th>Llama 3.2 1B</th><th>Gemma 3 1B</th></tr></thead>
+<tbody>
+<tr><th>vendor</th><td>Tamar Valley Electric</td>
+<td>Tamar Valley Electric</td><td>Tamar Valley Electric</td><td>Tamar Valley Electric</td><td>Tamar Valley Electric</td></tr>
+<tr><th>invoice_number</th><td>INV-7909</td>
+<td>INV-7909</td><td>INV-7909</td><td>INV-7909</td><td>INV-7909</td></tr>
+<tr><th>invoice_date</th><td>2026-03-23</td>
+<td>23 March 2026</td><td>2026-03-23</td><td>2026-03-23</td><td>2026-03-23</td></tr>
+<tr><th>total</th><td>3142.80</td>
+<td>$3,142.80</td><td>£3,142.80</td><td class="bad">3912.80</td><td class="bad">£2,910.00</td></tr>
+<tr><th>currency</th><td>GBP</td>
+<td class="bad">USD</td><td>GBP</td><td class="bad">USD</td><td>GBP</td></tr>
+<tr><th>po_number</th><td>PO-83148</td>
+<td class="bad">(none)</td><td>PO-83148</td><td class="bad">(none)</td><td class="bad">(none)</td></tr>
+</tbody></table></div>
+<details><summary>Raw answers and reasons</summary>
+<h4>Qwen2.5 0.5B: wrong: currency, po_number</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Tamar Valley Electric&#34;,
+  &#34;invoice_number&#34;: &#34;INV-7909&#34;,
+  &#34;invoice_date&#34;: &#34;23 March 2026&#34;,
+  &#34;total&#34;: &#34;$3,142.80&#34;,
+  &#34;currency&#34;: &#34;USD&#34;,
+  &#34;po_number&#34;: null
+}
+```</pre><h4>Qwen2.5 1.5B: right</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Tamar Valley Electric&#34;,
+  &#34;invoice_number&#34;: &#34;INV-7909&#34;,
+  &#34;invoice_date&#34;: &#34;2026-03-23&#34;,
+  &#34;total&#34;: &#34;£3,142.80&#34;,
+  &#34;currency&#34;: &#34;GBP&#34;,
+  &#34;po_number&#34;: &#34;PO-83148&#34;
+}
+```</pre><h4>Llama 3.2 1B: wrong: total, currency, po_number</h4><pre>Here&#39;s the JSON object with the extracted fields:
+
+```json
+{
+    &#34;vendor&#34;: &#34;Tamar Valley Electric&#34;,
+    &#34;invoice_number&#34;: &#34;INV-7909&#34;,
+    &#34;invoice_date&#34;: &#34;2026-03-23&#34;,
+    &#34;total&#34;: 3912.80,
+    &#34;currency&#34;: &#34;USD&#34;,
+    &#34;po_number&#34;: null
+}
+```
+
+Note that I&#39;ve assumed the currency is USD, as it&#39;s not explicitly stated in the text. If you need to use a different currency code, please let me know and I&#39;ll update the JSON accordingly.</pre><h4>Gemma 3 1B: wrong: total, po_number</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Tamar Valley Electric&#34;,
+  &#34;invoice_number&#34;: &#34;INV-7909&#34;,
+  &#34;invoice_date&#34;: &#34;2026-03-23&#34;,
+  &#34;total&#34;: &#34;£2,910.00&#34;,
+  &#34;currency&#34;: &#34;GBP&#34;,
+  &#34;po_number&#34;: null
+}
+```</pre></details></div>
+</div></article>
+<article class="case" data-missed="0 2 3">
+<h3>Example inv-09 <span>missed by 3 of 4</span></h3>
+<div class="pair">
+<div class="input" tabindex="0" aria-label="Input">
+<pre>From: accounts@example.com
+Subject: Invoice PI72141 from Pinto Coffee Roasters
+
+Hello,
+Please find below our charges for Ridgeway Clinic, issued August 26, 2026.
+  A4 paper, 80gsm, box, qty 3: $73.50
+With tax of $13.96 the amount due is $87.46, payable by September 9, 2026.
+This relates to your order PO-97051.
+Kind regards
+Pinto Coffee Roasters</pre></div>
+<div><div class="scroll"><table>
+<thead><tr><th>Field</th><th>Expected</th><th>Qwen2.5 0.5B</th><th>Qwen2.5 1.5B</th><th>Llama 3.2 1B</th><th>Gemma 3 1B</th></tr></thead>
+<tbody>
+<tr><th>vendor</th><td>Pinto Coffee Roasters</td>
+<td>Pinto Coffee Roasters</td><td>Pinto Coffee Roasters</td><td class="bad">accounts@example.com</td><td>Pinto Coffee Roasters</td></tr>
+<tr><th>invoice_number</th><td>PI72141</td>
+<td>PI72141</td><td>PI72141</td><td>PI72141</td><td>PI72141</td></tr>
+<tr><th>invoice_date</th><td>2026-08-26</td>
+<td>2026-08-26</td><td>2026-08-26</td><td>2026-08-26</td><td>2026-08-26</td></tr>
+<tr><th>total</th><td>87.46</td>
+<td>$87.46</td><td>$87.46</td><td>87.46</td><td>$87.46</td></tr>
+<tr><th>currency</th><td>USD</td>
+<td>USD</td><td>USD</td><td>USD</td><td>USD</td></tr>
+<tr><th>po_number</th><td>PO-97051</td>
+<td class="bad">(none)</td><td>PO-97051</td><td class="bad">(none)</td><td class="bad">(none)</td></tr>
+</tbody></table></div>
+<details><summary>Raw answers and reasons</summary>
+<h4>Qwen2.5 0.5B: wrong: po_number</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Pinto Coffee Roasters&#34;,
+  &#34;invoice_number&#34;: &#34;PI72141&#34;,
+  &#34;invoice_date&#34;: &#34;2026-08-26&#34;,
+  &#34;total&#34;: &#34;$87.46&#34;,
+  &#34;currency&#34;: &#34;USD&#34;,
+  &#34;po_number&#34;: null
+}
+```</pre><h4>Qwen2.5 1.5B: right</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Pinto Coffee Roasters&#34;,
+  &#34;invoice_number&#34;: &#34;PI72141&#34;,
+  &#34;invoice_date&#34;: &#34;2026-08-26&#34;,
+  &#34;total&#34;: &#34;$87.46&#34;,
+  &#34;currency&#34;: &#34;USD&#34;,
+  &#34;po_number&#34;: &#34;PO-97051&#34;
+}
+```</pre><h4>Llama 3.2 1B: wrong: vendor, po_number</h4><pre>Here&#39;s the JSON object with the extracted fields:
+
+```json
+{
+    &#34;vendor&#34;: &#34;accounts@example.com&#34;,
+    &#34;invoice_number&#34;: &#34;PI72141&#34;,
+    &#34;invoice_date&#34;: &#34;2026-08-26&#34;,
+    &#34;total&#34;: 87.46,
+    &#34;currency&#34;: &#34;USD&#34;,
+    &#34;po_number&#34;: null
+}
+```
+
+Note that the `po_number` is set to `null`, as it&#39;s not provided in the given text.</pre><h4>Gemma 3 1B: wrong: po_number</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Pinto Coffee Roasters&#34;,
+  &#34;invoice_number&#34;: &#34;PI72141&#34;,
+  &#34;invoice_date&#34;: &#34;2026-08-26&#34;,
+  &#34;total&#34;: &#34;$87.46&#34;,
+  &#34;currency&#34;: &#34;USD&#34;,
+  &#34;po_number&#34;: null
+}
+```
+</pre></details></div>
+</div></article>
+<article class="case" data-missed="0 2 3">
+<h3>Example inv-11 <span>missed by 3 of 4</span></h3>
+<div class="pair">
+<div class="input" tabindex="0" aria-label="Input">
+<pre>STATEMENT AND INVOICE
+Corner Print Shop
+
+Bill to: Fenwick Foods
+Order date: 2026-11-04
+Invoice date: 2026-11-13
+Invoice #2026/160
+PO number: PO-26952
+Pallet transport (4) $569.60
+Managed server, monthly (1) $219.00
+Door hanger printing (500) $210.00
+Tax: $0.00
+This invoice: $998.60
+Previous balance: $539.00 (already paid, thank you)</pre></div>
+<div><div class="scroll"><table>
+<thead><tr><th>Field</th><th>Expected</th><th>Qwen2.5 0.5B</th><th>Qwen2.5 1.5B</th><th>Llama 3.2 1B</th><th>Gemma 3 1B</th></tr></thead>
+<tbody>
+<tr><th>vendor</th><td>Corner Print Shop</td>
+<td>Corner Print Shop</td><td>Corner Print Shop</td><td>Corner Print Shop</td><td>Corner Print Shop</td></tr>
+<tr><th>invoice_number</th><td>2026/160</td>
+<td>2026/160</td><td>2026/160</td><td>2026/160</td><td>2026/160</td></tr>
+<tr><th>invoice_date</th><td>2026-11-13</td>
+<td>2026-11-13</td><td>2026-11-13</td><td>2026-11-13</td><td>2026-11-13</td></tr>
+<tr><th>total</th><td>998.60</td>
+<td>$998.60</td><td>998.60</td><td>998.60</td><td>$998.60</td></tr>
+<tr><th>currency</th><td>USD</td>
+<td>USD</td><td>USD</td><td>USD</td><td>USD</td></tr>
+<tr><th>po_number</th><td>PO-26952</td>
+<td class="bad">(none)</td><td>PO-26952</td><td class="bad">(none)</td><td class="bad">(none)</td></tr>
+</tbody></table></div>
+<details><summary>Raw answers and reasons</summary>
+<h4>Qwen2.5 0.5B: wrong: po_number</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Corner Print Shop&#34;,
+  &#34;invoice_number&#34;: &#34;2026/160&#34;,
+  &#34;invoice_date&#34;: &#34;2026-11-13&#34;,
+  &#34;total&#34;: &#34;$998.60&#34;,
+  &#34;currency&#34;: &#34;USD&#34;,
+  &#34;po_number&#34;: null
+}
+```</pre><h4>Qwen2.5 1.5B: right</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Corner Print Shop&#34;,
+  &#34;invoice_number&#34;: &#34;2026/160&#34;,
+  &#34;invoice_date&#34;: &#34;2026-11-13&#34;,
+  &#34;total&#34;: &#34;998.60&#34;,
+  &#34;currency&#34;: &#34;USD&#34;,
+  &#34;po_number&#34;: &#34;PO-26952&#34;
+}
+```</pre><h4>Llama 3.2 1B: wrong: po_number</h4><pre>Here&#39;s the JSON object with the extracted fields:
+
+```json
+{
+    &#34;vendor&#34;: &#34;Corner Print Shop&#34;,
+    &#34;invoice_number&#34;: &#34;2026/160&#34;,
+    &#34;invoice_date&#34;: &#34;2026-11-13&#34;,
+    &#34;total&#34;: 998.60,
+    &#34;currency&#34;: &#34;USD&#34;,
+    &#34;po_number&#34;: null
+}
+```
+
+Note that I&#39;ve left the `po_number` field as `null`, since it&#39;s not provided in the given invoice data.</pre><h4>Gemma 3 1B: wrong: po_number</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Corner Print Shop&#34;,
+  &#34;invoice_number&#34;: &#34;2026/160&#34;,
+  &#34;invoice_date&#34;: &#34;2026-11-13&#34;,
+  &#34;total&#34;: &#34;$998.60&#34;,
+  &#34;currency&#34;: &#34;USD&#34;,
+  &#34;po_number&#34;: null
+}
+```</pre></details></div>
+</div></article>
+<article class="case" data-missed="0 2 3">
+<h3>Example inv-14 <span>missed by 3 of 4</span></h3>
+<div class="pair">
+<div class="input" tabindex="0" aria-label="Input">
+<pre>To Orchard School Trust
+From Atlas Lab Equipment
+7 January 2026
+
+Tax invoice AT58398
+Purchase order PO-84231
+- 12 Lunch platters @ $18.75
+- 1 House blend beans, 5 kg @ $74.00
+Net $299.00 / VAT $56.81 / Gross $355.81
+Payment by 21 January 2026</pre></div>
+<div><div class="scroll"><table>
+<thead><tr><th>Field</th><th>Expected</th><th>Qwen2.5 0.5B</th><th>Qwen2.5 1.5B</th><th>Llama 3.2 1B</th><th>Gemma 3 1B</th></tr></thead>
+<tbody>
+<tr><th>vendor</th><td>Atlas Lab Equipment</td>
+<td>Atlas Lab Equipment</td><td>Atlas Lab Equipment</td><td>Atlas Lab Equipment</td><td>Atlas Lab Equipment</td></tr>
+<tr><th>invoice_number</th><td>AT58398</td>
+<td>AT58398</td><td>AT58398</td><td>AT58398</td><td>AT58398</td></tr>
+<tr><th>invoice_date</th><td>2026-01-07</td>
+<td>2026-01-07</td><td>2026-01-07</td><td>2026-01-07</td><td class="bad">2026-01-12</td></tr>
+<tr><th>total</th><td>355.81</td>
+<td>$355.81</td><td>355.81</td><td>355.81</td><td class="bad">$299.00</td></tr>
+<tr><th>currency</th><td>USD</td>
+<td>USD</td><td>USD</td><td>USD</td><td>USD</td></tr>
+<tr><th>po_number</th><td>PO-84231</td>
+<td class="bad">(none)</td><td>PO-84231</td><td class="bad">(none)</td><td class="bad">(none)</td></tr>
+</tbody></table></div>
+<details><summary>Raw answers and reasons</summary>
+<h4>Qwen2.5 0.5B: wrong: po_number</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Atlas Lab Equipment&#34;,
+  &#34;invoice_number&#34;: &#34;AT58398&#34;,
+  &#34;invoice_date&#34;: &#34;2026-01-07&#34;,
+  &#34;total&#34;: &#34;$355.81&#34;,
+  &#34;currency&#34;: &#34;USD&#34;,
+  &#34;po_number&#34;: null
+}
+```</pre><h4>Qwen2.5 1.5B: right</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Atlas Lab Equipment&#34;,
+  &#34;invoice_number&#34;: &#34;AT58398&#34;,
+  &#34;invoice_date&#34;: &#34;2026-01-07&#34;,
+  &#34;total&#34;: &#34;355.81&#34;,
+  &#34;currency&#34;: &#34;USD&#34;,
+  &#34;po_number&#34;: &#34;PO-84231&#34;
+}
+```</pre><h4>Llama 3.2 1B: wrong: po_number</h4><pre>Here&#39;s the JSON object with the extracted fields:
+
+```json
+{
+  &#34;vendor&#34;: &#34;Atlas Lab Equipment&#34;,
+  &#34;invoice_number&#34;: &#34;AT58398&#34;,
+  &#34;invoice_date&#34;: &#34;2026-01-07&#34;,
+  &#34;total&#34;: 355.81,
+  &#34;currency&#34;: &#34;USD&#34;,
+  &#34;po_number&#34;: null
+}
+```
+
+Note that I&#39;ve assumed the currency is USD based on the presence of &#39;VAT&#39; in the invoice, which typically indicates a VAT (Value Added Tax) rate.</pre><h4>Gemma 3 1B: wrong: invoice_date, total, po_number</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Atlas Lab Equipment&#34;,
+  &#34;invoice_number&#34;: &#34;AT58398&#34;,
+  &#34;invoice_date&#34;: &#34;2026-01-12&#34;,
+  &#34;total&#34;: &#34;$299.00&#34;,
+  &#34;currency&#34;: &#34;USD&#34;,
+  &#34;po_number&#34;: null
+}
+```</pre></details></div>
+</div></article>
+<article class="case" data-missed="0 2 3">
+<h3>Example inv-15 <span>missed by 3 of 4</span></h3>
+<div class="pair">
+<div class="input" tabindex="0" aria-label="Input">
+<pre>From: accounts@example.com
+Subject: Invoice 2026/507 from Hartley Legal LLP
+
+Hello,
+Please find below our charges for Fenwick Foods, issued August 26, 2026.
+  Door hanger printing, qty 500: €210.00
+  Managed server, monthly, qty 2: €438.00
+With tax of €162.00 the amount due is €810.00, payable by October 10, 2026.
+This relates to your order PO-23570.
+Kind regards
+Hartley Legal LLP</pre></div>
+<div><div class="scroll"><table>
+<thead><tr><th>Field</th><th>Expected</th><th>Qwen2.5 0.5B</th><th>Qwen2.5 1.5B</th><th>Llama 3.2 1B</th><th>Gemma 3 1B</th></tr></thead>
+<tbody>
+<tr><th>vendor</th><td>Hartley Legal LLP</td>
+<td>Hartley Legal LLP</td><td>Hartley Legal LLP</td><td>Hartley Legal LLP</td><td>Hartley Legal LLP</td></tr>
+<tr><th>invoice_number</th><td>2026/507</td>
+<td class="bad">(none)</td><td>2026/507</td><td>2026/507</td><td>2026/507</td></tr>
+<tr><th>invoice_date</th><td>2026-08-26</td>
+<td>2026-08-26</td><td>2026-08-26</td><td>2026-08-26</td><td>2026-08-26</td></tr>
+<tr><th>total</th><td>810.00</td>
+<td class="bad">{&#34;amount&#34;: {&#34;currency&#34;: &#34;EUR&#34;, &#34;value&#34;: &#34;810.00&#34;}}</td><td>€810.00</td><td>810.00</td><td>810.00</td></tr>
+<tr><th>currency</th><td>EUR</td>
+<td>EUR</td><td>EUR</td><td>EUR</td><td>EUR</td></tr>
+<tr><th>po_number</th><td>PO-23570</td>
+<td class="bad">(none)</td><td>PO-23570</td><td class="bad">(none)</td><td class="bad">(none)</td></tr>
+</tbody></table></div>
+<details><summary>Raw answers and reasons</summary>
+<h4>Qwen2.5 0.5B: wrong: invoice_number, total, po_number</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Hartley Legal LLP&#34;,
+  &#34;invoice_number&#34;: null,
+  &#34;invoice_date&#34;: &#34;2026-08-26&#34;,
+  &#34;total&#34;: {
+    &#34;amount&#34;: {
+      &#34;currency&#34;: &#34;EUR&#34;,
+      &#34;value&#34;: 810.00
+    }
+  },
+  &#34;currency&#34;: &#34;EUR&#34;
+}
+```</pre><h4>Qwen2.5 1.5B: right</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Hartley Legal LLP&#34;,
+  &#34;invoice_number&#34;: &#34;2026/507&#34;,
+  &#34;invoice_date&#34;: &#34;2026-08-26&#34;,
+  &#34;total&#34;: &#34;€810.00&#34;,
+  &#34;currency&#34;: &#34;EUR&#34;,
+  &#34;po_number&#34;: &#34;PO-23570&#34;
+}
+```</pre><h4>Llama 3.2 1B: wrong: po_number</h4><pre>Here&#39;s the JSON object with the extracted fields:
+
+```json
+{
+  &#34;vendor&#34;: &#34;Hartley Legal LLP&#34;,
+  &#34;invoice_number&#34;: &#34;2026/507&#34;,
+  &#34;invoice_date&#34;: &#34;2026-08-26&#34;,
+  &#34;total&#34;: 810.00,
+  &#34;currency&#34;: &#34;EUR&#34;,
+  &#34;po_number&#34;: null
+}
+```
+
+Note that the currency is set to EUR, but it&#39;s not explicitly stated in the text as being USD (United States Dollar).</pre><h4>Gemma 3 1B: wrong: po_number</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Hartley Legal LLP&#34;,
+  &#34;invoice_number&#34;: &#34;2026/507&#34;,
+  &#34;invoice_date&#34;: &#34;2026-08-26&#34;,
+  &#34;total&#34;: &#34;810.00&#34;,
+  &#34;currency&#34;: &#34;EUR&#34;,
+  &#34;po_number&#34;: null
+}
+```</pre></details></div>
+</div></article>
+<article class="case" data-missed="0 1 3">
+<h3>Example inv-16 <span>missed by 3 of 4</span></h3>
+<div class="pair">
+<div class="input" tabindex="0" aria-label="Input">
+<pre>Northwind Paper Co. | Invoice 2026/266 | 08-Feb-2026
+Customer: Delmar Hotels
+12 | A4 paper, 80gsm, box | $294.00
+2 | Site visit, half day | $620.00
+12 | Alarm maintenance | $2,160.00
+Sub-total | $3,074.00
+Tax | $0.00
+Invoice total | $3,074.00
+Less deposit paid | -$768.50
+Balance due | $2,305.50</pre></div>
+<div><div class="scroll"><table>
+<thead><tr><th>Field</th><th>Expected</th><th>Qwen2.5 0.5B</th><th>Qwen2.5 1.5B</th><th>Llama 3.2 1B</th><th>Gemma 3 1B</th></tr></thead>
+<tbody>
+<tr><th>vendor</th><td>Northwind Paper Co.</td>
+<td>Northwind Paper Co.</td><td>Northwind Paper Co.</td><td>Northwind Paper Co.</td><td>Northwind Paper Co.</td></tr>
+<tr><th>invoice_number</th><td>2026/266</td>
+<td>2026/266</td><td>2026/266</td><td>2026/266</td><td>2026/266</td></tr>
+<tr><th>invoice_date</th><td>2026-02-08</td>
+<td class="bad">2026-02-12</td><td class="bad">2026-02-12</td><td>08-Feb-2026</td><td class="bad">2026-08-26</td></tr>
+<tr><th>total</th><td>3074.00</td>
+<td>$3,074.00</td><td>$3,074.00</td><td>$3,074.00</td><td>3074.00</td></tr>
+<tr><th>currency</th><td>USD</td>
+<td>USD</td><td>USD</td><td>USD</td><td>USD</td></tr>
+<tr><th>po_number</th><td>(none)</td>
+<td>(none)</td><td>(none)</td><td>(none)</td><td>(none)</td></tr>
+</tbody></table></div>
+<details><summary>Raw answers and reasons</summary>
+<h4>Qwen2.5 0.5B: wrong: invoice_date</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Northwind Paper Co.&#34;,
+  &#34;invoice_number&#34;: &#34;2026/266&#34;,
+  &#34;invoice_date&#34;: &#34;2026-02-12&#34;,
+  &#34;total&#34;: &#34;$3,074.00&#34;,
+  &#34;currency&#34;: &#34;USD&#34;,
+  &#34;po_number&#34;: null
+}
+```</pre><h4>Qwen2.5 1.5B: wrong: invoice_date</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Northwind Paper Co.&#34;,
+  &#34;invoice_number&#34;: &#34;2026/266&#34;,
+  &#34;invoice_date&#34;: &#34;2026-02-12&#34;,
+  &#34;total&#34;: &#34;$3,074.00&#34;,
+  &#34;currency&#34;: &#34;USD&#34;,
+  &#34;po_number&#34;: null
+}
+```</pre><h4>Llama 3.2 1B: right</h4><pre>Here&#39;s the JSON object with the extracted fields:
+
+```json
+{
+  &#34;vendor&#34;: &#34;Northwind Paper Co.&#34;,
+  &#34;invoice_number&#34;: &#34;2026/266&#34;,
+  &#34;invoice_date&#34;: &#34;08-Feb-2026&#34;,
+  &#34;total&#34;: &#34;$3,074.00&#34;,
+  &#34;currency&#34;: &#34;USD&#34;,
+  &#34;po_number&#34;: null
+}
+```
+
+Let me know if you need any further assistance!</pre><h4>Gemma 3 1B: wrong: invoice_date</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Northwind Paper Co.&#34;,
+  &#34;invoice_number&#34;: &#34;2026/266&#34;,
+  &#34;invoice_date&#34;: &#34;2026-08-26&#34;,
+  &#34;total&#34;: &#34;3074.00&#34;,
+  &#34;currency&#34;: &#34;USD&#34;,
+  &#34;po_number&#34;: null
+}
+```</pre></details></div>
+</div></article>
+<article class="case" data-missed="0 2 3">
+<h3>Example inv-17 <span>missed by 3 of 4</span></h3>
+<div class="pair">
+<div class="input" tabindex="0" aria-label="Input">
+<pre>STATEMENT AND INVOICE
+Halden &amp; Sons Ltd
+
+Bill to: Ridgeway Clinic
+Order date: 2026-02-16
+Invoice date: 2026-02-25
+Invoice #HA37256
+PO number: PO-59313
+Door hanger printing (1000) €420.00
+Tax: €84.00
+This invoice: €504.00
+Previous balance: €435.00 (already paid, thank you)</pre></div>
+<div><div class="scroll"><table>
+<thead><tr><th>Field</th><th>Expected</th><th>Qwen2.5 0.5B</th><th>Qwen2.5 1.5B</th><th>Llama 3.2 1B</th><th>Gemma 3 1B</th></tr></thead>
+<tbody>
+<tr><th>vendor</th><td>Halden &amp; Sons Ltd</td>
+<td>Halden &amp; Sons Ltd</td><td>Halden &amp; Sons Ltd</td><td>Halden &amp; Sons Ltd</td><td>Halden &amp; Sons Ltd</td></tr>
+<tr><th>invoice_number</th><td>HA37256</td>
+<td>HA37256</td><td>HA37256</td><td>HA37256</td><td>HA37256</td></tr>
+<tr><th>invoice_date</th><td>2026-02-25</td>
+<td>2026-02-25</td><td>2026-02-25</td><td>2026-02-25</td><td>2026-02-25</td></tr>
+<tr><th>total</th><td>504.00</td>
+<td class="bad">{&#34;amount&#34;: {&#34;before_tax&#34;: &#34;504.0&#34;, &#34;after_tax&#34;: &#34;504.0&#34;}, &#34;currency&#34;: &#34;EUR&#34;}</td><td>€504.00</td><td>504.00</td><td>504.00</td></tr>
+<tr><th>currency</th><td>EUR</td>
+<td class="bad">USD</td><td>EUR</td><td>EUR</td><td>EUR</td></tr>
+<tr><th>po_number</th><td>PO-59313</td>
+<td class="bad">(none)</td><td>PO-59313</td><td class="bad">(none)</td><td class="bad">(none)</td></tr>
+</tbody></table></div>
+<details><summary>Raw answers and reasons</summary>
+<h4>Qwen2.5 0.5B: wrong: total, currency, po_number</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Halden &amp; Sons Ltd&#34;,
+  &#34;invoice_number&#34;: &#34;HA37256&#34;,
+  &#34;invoice_date&#34;: &#34;2026-02-25&#34;,
+  &#34;total&#34;: {
+    &#34;amount&#34;: {
+      &#34;before_tax&#34;: 504.0,
+      &#34;after_tax&#34;: 504.0
+    },
+    &#34;currency&#34;: &#34;EUR&#34;
+  },
+  &#34;currency&#34;: &#34;USD&#34;,
+  &#34;po_number&#34;: null
+}
+```</pre><h4>Qwen2.5 1.5B: right</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Halden &amp; Sons Ltd&#34;,
+  &#34;invoice_number&#34;: &#34;HA37256&#34;,
+  &#34;invoice_date&#34;: &#34;2026-02-25&#34;,
+  &#34;total&#34;: &#34;€504.00&#34;,
+  &#34;currency&#34;: &#34;EUR&#34;,
+  &#34;po_number&#34;: &#34;PO-59313&#34;
+}
+```</pre><h4>Llama 3.2 1B: wrong: po_number</h4><pre>Here&#39;s the JSON object with the extracted fields:
+
+```json
+{
+  &#34;vendor&#34;: &#34;Halden &amp; Sons Ltd&#34;,
+  &#34;invoice_number&#34;: &#34;HA37256&#34;,
+  &#34;invoice_date&#34;: &#34;2026-02-25&#34;,
+  &#34;total&#34;: 504.00,
+  &#34;currency&#34;: &#34;EUR&#34;,
+  &#34;po_number&#34;: null
+}
+```
+
+Note that I&#39;ve assumed the currency is EUR based on the invoice amount and PO number provided in the text.</pre><h4>Gemma 3 1B: wrong: po_number</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Halden &amp; Sons Ltd&#34;,
+  &#34;invoice_number&#34;: &#34;HA37256&#34;,
+  &#34;invoice_date&#34;: &#34;2026-02-25&#34;,
+  &#34;total&#34;: &#34;504.00&#34;,
+  &#34;currency&#34;: &#34;EUR&#34;,
+  &#34;po_number&#34;: null
+}
+```</pre></details></div>
+</div></article>
+<article class="case" data-missed="0 2 3">
+<h3>Example inv-20 <span>missed by 3 of 4</span></h3>
+<div class="pair short">
+<div class="input" tabindex="0" aria-label="Input">
+<pre>To Delmar Hotels
+From Oakline Dental Supply
+21 March 2026
+
+Tax invoice 2026/127
+Purchase order PO-94268
+- 3 Alarm maintenance @ €180.00
+Net €540.00 / VAT €135.00 / Gross €675.00
+Payment by 5 May 2026</pre></div>
+<div><div class="scroll"><table>
+<thead><tr><th>Field</th><th>Expected</th><th>Qwen2.5 0.5B</th><th>Qwen2.5 1.5B</th><th>Llama 3.2 1B</th><th>Gemma 3 1B</th></tr></thead>
+<tbody>
+<tr><th>vendor</th><td>Oakline Dental Supply</td>
+<td>Oakline Dental Supply</td><td>Oakline Dental Supply</td><td>Oakline Dental Supply</td><td>Oakline Dental Supply</td></tr>
+<tr><th>invoice_number</th><td>2026/127</td>
+<td class="bad">(none)</td><td>2026/127</td><td>2026/127</td><td>2026/127</td></tr>
+<tr><th>invoice_date</th><td>2026-03-21</td>
+<td>2026-03-21</td><td>2026-03-21</td><td>21 March 2026</td><td>2026-03-21</td></tr>
+<tr><th>total</th><td>675.00</td>
+<td class="bad">{&#34;currency&#34;: &#34;EUR&#34;, &#34;amount&#34;: {&#34;net&#34;: &#34;540.00&#34;, &#34;vat&#34;: &#34;135.00&#34;, &#34;gross&#34;: &#34;675.00&#34;}}</td><td>675.00</td><td>675.00</td><td class="bad">540.00</td></tr>
+<tr><th>currency</th><td>EUR</td>
+<td class="bad">(none)</td><td>EUR</td><td>EUR</td><td>EUR</td></tr>
+<tr><th>po_number</th><td>PO-94268</td>
+<td class="bad">(none)</td><td>PO-94268</td><td class="bad">(none)</td><td class="bad">(none)</td></tr>
+</tbody></table></div>
+<details><summary>Raw answers and reasons</summary>
+<h4>Qwen2.5 0.5B: wrong: invoice_number, total, currency, po_number</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Oakline Dental Supply&#34;,
+  &#34;invoice_number&#34;: null,
+  &#34;invoice_date&#34;: &#34;2026-03-21&#34;,
+  &#34;total&#34;: {
+    &#34;currency&#34;: &#34;EUR&#34;,
+    &#34;amount&#34;: {
+      &#34;net&#34;: 540.00,
+      &#34;vat&#34;: 135.00,
+      &#34;gross&#34;: 675.00
+    }
+  },
+  &#34;po_number&#34;: null
+}
+```</pre><h4>Qwen2.5 1.5B: right</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Oakline Dental Supply&#34;,
+  &#34;invoice_number&#34;: &#34;2026/127&#34;,
+  &#34;invoice_date&#34;: &#34;2026-03-21&#34;,
+  &#34;total&#34;: &#34;675.00&#34;,
+  &#34;currency&#34;: &#34;EUR&#34;,
+  &#34;po_number&#34;: &#34;PO-94268&#34;
+}
+```</pre><h4>Llama 3.2 1B: wrong: po_number</h4><pre>Here&#39;s the JSON object with the extracted fields:
+
+```json
+{
+  &#34;vendor&#34;: &#34;Oakline Dental Supply&#34;,
+  &#34;invoice_number&#34;: &#34;2026/127&#34;,
+  &#34;invoice_date&#34;: &#34;21 March 2026&#34;,
+  &#34;total&#34;: 675.00,
+  &#34;currency&#34;: &#34;EUR&#34;,
+  &#34;po_number&#34;: null
+}
+```
+
+Note that I&#39;ve assumed the currency is EUR based on the tax invoice details provided, but it could be USD if you prefer to use USD as the currency code.</pre><h4>Gemma 3 1B: wrong: total, po_number</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Oakline Dental Supply&#34;,
+  &#34;invoice_number&#34;: &#34;2026/127&#34;,
+  &#34;invoice_date&#34;: &#34;2026-03-21&#34;,
+  &#34;total&#34;: &#34;540.00&#34;,
+  &#34;currency&#34;: &#34;EUR&#34;,
+  &#34;po_number&#34;: null
+}
+```</pre></details></div>
+</div></article>
+<article class="case" data-missed="0 2 3">
+<h3>Example inv-21 <span>missed by 3 of 4</span></h3>
+<div class="pair">
+<div class="input" tabindex="0" aria-label="Input">
+<pre>From: accounts@example.com
+Subject: Invoice ST39201 from Studio Farrow
+
+Hello,
+Please find below our charges for Ridgeway Clinic, issued September 27, 2026.
+  Logo revisions, qty 12: $1,140.00
+  Door hanger printing, qty 500: $210.00
+  Pallet transport, qty 2: $284.80
+With tax of $0.00 the amount due is $1,634.80, payable by October 27, 2026.
+This relates to your order PO-80984.
+Kind regards
+Studio Farrow</pre></div>
+<div><div class="scroll"><table>
+<thead><tr><th>Field</th><th>Expected</th><th>Qwen2.5 0.5B</th><th>Qwen2.5 1.5B</th><th>Llama 3.2 1B</th><th>Gemma 3 1B</th></tr></thead>
+<tbody>
+<tr><th>vendor</th><td>Studio Farrow</td>
+<td>Studio Farrow</td><td>Studio Farrow</td><td>Studio Farrow</td><td>Studio Farrow</td></tr>
+<tr><th>invoice_number</th><td>ST39201</td>
+<td>ST39201</td><td>ST39201</td><td>ST39201</td><td>ST39201</td></tr>
+<tr><th>invoice_date</th><td>2026-09-27</td>
+<td>2026-09-27</td><td>2026-09-27</td><td>2026-09-27</td><td>2026-09-27</td></tr>
+<tr><th>total</th><td>1634.80</td>
+<td>$1,634.80</td><td>$1,634.80</td><td>1634.80</td><td>1634.80</td></tr>
+<tr><th>currency</th><td>USD</td>
+<td>USD</td><td>USD</td><td>USD</td><td>USD</td></tr>
+<tr><th>po_number</th><td>PO-80984</td>
+<td class="bad">(none)</td><td>PO-80984</td><td class="bad">(none)</td><td class="bad">(none)</td></tr>
+</tbody></table></div>
+<details><summary>Raw answers and reasons</summary>
+<h4>Qwen2.5 0.5B: wrong: po_number</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Studio Farrow&#34;,
+  &#34;invoice_number&#34;: &#34;ST39201&#34;,
+  &#34;invoice_date&#34;: &#34;2026-09-27&#34;,
+  &#34;total&#34;: &#34;$1,634.80&#34;,
+  &#34;currency&#34;: &#34;USD&#34;,
+  &#34;po_number&#34;: null
+}
+```</pre><h4>Qwen2.5 1.5B: right</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Studio Farrow&#34;,
+  &#34;invoice_number&#34;: &#34;ST39201&#34;,
+  &#34;invoice_date&#34;: &#34;2026-09-27&#34;,
+  &#34;total&#34;: &#34;$1,634.80&#34;,
+  &#34;currency&#34;: &#34;USD&#34;,
+  &#34;po_number&#34;: &#34;PO-80984&#34;
+}
+```</pre><h4>Llama 3.2 1B: wrong: po_number</h4><pre>Here&#39;s the JSON object with the extracted fields:
+
+```json
+{
+    &#34;vendor&#34;: &#34;Studio Farrow&#34;,
+    &#34;invoice_number&#34;: &#34;ST39201&#34;,
+    &#34;invoice_date&#34;: &#34;2026-09-27&#34;,
+    &#34;total&#34;: 1634.80,
+    &#34;currency&#34;: &#34;USD&#34;,
+    &#34;po_number&#34;: null
+}
+```
+
+Note that I&#39;ve assumed the currency is USD based on the invoice date and payment terms mentioned in the text. If there&#39;s any doubt, you can adjust accordingly.</pre><h4>Gemma 3 1B: wrong: po_number</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Studio Farrow&#34;,
+  &#34;invoice_number&#34;: &#34;ST39201&#34;,
+  &#34;invoice_date&#34;: &#34;2026-09-27&#34;,
+  &#34;total&#34;: &#34;1634.80&#34;,
+  &#34;currency&#34;: &#34;USD&#34;,
+  &#34;po_number&#34;: null
+}
+```</pre></details></div>
+</div></article>
+<article class="case" data-missed="0 2 3">
+<h3>Example inv-23 <span>missed by 3 of 4</span></h3>
+<div class="pair">
+<div class="input" tabindex="0" aria-label="Input">
+<pre>STATEMENT AND INVOICE
+Tamar Valley Electric
+
+Bill to: Fenwick Foods
+Order date: 2026-08-25
+Invoice date: 2026-09-03
+Invoice #2026/809
+PO number: PO-68619
+Logo revisions (2) £190.00
+Alarm maintenance (1) £180.00
+Site visit, half day (2) £620.00
+Tax: £79.20
+This invoice: £1,069.20
+Previous balance: £561.00 (already paid, thank you)</pre></div>
+<div><div class="scroll"><table>
+<thead><tr><th>Field</th><th>Expected</th><th>Qwen2.5 0.5B</th><th>Qwen2.5 1.5B</th><th>Llama 3.2 1B</th><th>Gemma 3 1B</th></tr></thead>
+<tbody>
+<tr><th>vendor</th><td>Tamar Valley Electric</td>
+<td>Tamar Valley Electric</td><td>Tamar Valley Electric</td><td>Tamar Valley Electric</td><td>Tamar Valley Electric</td></tr>
+<tr><th>invoice_number</th><td>2026/809</td>
+<td>2026/809</td><td>2026/809</td><td>2026/809</td><td>2026/809</td></tr>
+<tr><th>invoice_date</th><td>2026-09-03</td>
+<td>2026-09-03</td><td>2026-09-03</td><td>2026-09-03</td><td>2026-09-03</td></tr>
+<tr><th>total</th><td>1069.20</td>
+<td>$1,069.20</td><td>1069.20</td><td>1069.20</td><td>£1,069.20</td></tr>
+<tr><th>currency</th><td>GBP</td>
+<td class="bad">USD</td><td>GBP</td><td>GBP</td><td>GBP</td></tr>
+<tr><th>po_number</th><td>PO-68619</td>
+<td class="bad">(none)</td><td>PO-68619</td><td class="bad">(none)</td><td class="bad">(none)</td></tr>
+</tbody></table></div>
+<details><summary>Raw answers and reasons</summary>
+<h4>Qwen2.5 0.5B: wrong: currency, po_number</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Tamar Valley Electric&#34;,
+  &#34;invoice_number&#34;: &#34;2026/809&#34;,
+  &#34;invoice_date&#34;: &#34;2026-09-03&#34;,
+  &#34;total&#34;: &#34;$1,069.20&#34;,
+  &#34;currency&#34;: &#34;USD&#34;,
+  &#34;po_number&#34;: null
+}
+```</pre><h4>Qwen2.5 1.5B: right</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Tamar Valley Electric&#34;,
+  &#34;invoice_number&#34;: &#34;2026/809&#34;,
+  &#34;invoice_date&#34;: &#34;2026-09-03&#34;,
+  &#34;total&#34;: &#34;1069.20&#34;,
+  &#34;currency&#34;: &#34;GBP&#34;,
+  &#34;po_number&#34;: &#34;PO-68619&#34;
+}
+```</pre><h4>Llama 3.2 1B: wrong: po_number</h4><pre>Here&#39;s the JSON object with the extracted fields:
+
+```json
+{
+  &#34;vendor&#34;: &#34;Tamar Valley Electric&#34;,
+  &#34;invoice_number&#34;: &#34;2026/809&#34;,
+  &#34;invoice_date&#34;: &#34;2026-09-03&#34;,
+  &#34;total&#34;: 1069.20,
+  &#34;currency&#34;: &#34;GBP&#34;,
+  &#34;po_number&#34;: null
+}
+```
+
+Note that I&#39;ve assumed the currency is GBP (British Pound) based on the invoice amount and date, as it&#39;s not explicitly stated otherwise in the text.</pre><h4>Gemma 3 1B: wrong: po_number</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Tamar Valley Electric&#34;,
+  &#34;invoice_number&#34;: &#34;2026/809&#34;,
+  &#34;invoice_date&#34;: &#34;2026-09-03&#34;,
+  &#34;total&#34;: &#34;£1,069.20&#34;,
+  &#34;currency&#34;: &#34;GBP&#34;,
+  &#34;po_number&#34;: null
+}
+```</pre></details></div>
+</div></article>
+<article class="case" data-missed="0 2 3">
+<h3>Example inv-24 <span>missed by 3 of 4</span></h3>
+<div class="pair">
+<div class="input" tabindex="0" aria-label="Input">
+<pre>INV0ICE   PI91797
+Issued 15 Apr 2026   Pay by 15 May 2026
+Seller: Pinto Coffee Roasters     Buyer: Delmar Hotels
+P.O. PO-10250
+Description / Qty / Amount
+Door hanger printing / 2500 / $1,050.00
+Logo revisions / 1 / $95.00
+Excl. tax $1,145.00   Tax $217.55   Incl. tax $1,362.55
+Thank you for your business</pre></div>
+<div><div class="scroll"><table>
+<thead><tr><th>Field</th><th>Expected</th><th>Qwen2.5 0.5B</th><th>Qwen2.5 1.5B</th><th>Llama 3.2 1B</th><th>Gemma 3 1B</th></tr></thead>
+<tbody>
+<tr><th>vendor</th><td>Pinto Coffee Roasters</td>
+<td>Pinto Coffee Roasters</td><td>Pinto Coffee Roasters</td><td>Pinto Coffee Roasters</td><td>Pinto Coffee Roasters</td></tr>
+<tr><th>invoice_number</th><td>PI91797</td>
+<td class="bad">(none)</td><td>PI91797</td><td class="bad">INV0ICE</td><td>PI91797</td></tr>
+<tr><th>invoice_date</th><td>2026-04-15</td>
+<td>2026-04-15</td><td>2026-04-15</td><td>15 Apr 2026</td><td>2026-04-15</td></tr>
+<tr><th>total</th><td>1362.55</td>
+<td>$1,362.55</td><td>$1,362.55</td><td>$1,362.55</td><td>1362.55</td></tr>
+<tr><th>currency</th><td>USD</td>
+<td>USD</td><td>USD</td><td>USD</td><td>USD</td></tr>
+<tr><th>po_number</th><td>PO-10250</td>
+<td class="bad">(none)</td><td>PO-10250</td><td class="bad">(none)</td><td class="bad">(none)</td></tr>
+</tbody></table></div>
+<details><summary>Raw answers and reasons</summary>
+<h4>Qwen2.5 0.5B: wrong: invoice_number, po_number</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Pinto Coffee Roasters&#34;,
+  &#34;invoice_number&#34;: null,
+  &#34;invoice_date&#34;: &#34;2026-04-15&#34;,
+  &#34;total&#34;: &#34;$1,362.55&#34;,
+  &#34;currency&#34;: &#34;USD&#34;,
+  &#34;po_number&#34;: null
+}
+```</pre><h4>Qwen2.5 1.5B: right</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Pinto Coffee Roasters&#34;,
+  &#34;invoice_number&#34;: &#34;PI91797&#34;,
+  &#34;invoice_date&#34;: &#34;2026-04-15&#34;,
+  &#34;total&#34;: &#34;$1,362.55&#34;,
+  &#34;currency&#34;: &#34;USD&#34;,
+  &#34;po_number&#34;: &#34;PO-10250&#34;
+}
+```</pre><h4>Llama 3.2 1B: wrong: invoice_number, po_number</h4><pre>Here&#39;s the JSON object with the extracted fields:
+
+```json
+{
+  &#34;vendor&#34;: &#34;Pinto Coffee Roasters&#34;,
+  &#34;invoice_number&#34;: &#34;INV0ICE&#34;,
+  &#34;invoice_date&#34;: &#34;15 Apr 2026&#34;,
+  &#34;total&#34;: &#34;$1,362.55&#34;,
+  &#34;currency&#34;: &#34;USD&#34;,
+  &#34;po_number&#34;: null
+}
+```
+
+Let me know if you need any further assistance!</pre><h4>Gemma 3 1B: wrong: po_number</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Pinto Coffee Roasters&#34;,
+  &#34;invoice_number&#34;: &#34;PI91797&#34;,
+  &#34;invoice_date&#34;: &#34;2026-04-15&#34;,
+  &#34;total&#34;: &#34;1362.55&#34;,
+  &#34;currency&#34;: &#34;USD&#34;,
+  &#34;po_number&#34;: null
+}
+```</pre></details></div>
+</div></article>
+<article class="case" data-missed="0 2 3">
+<h3>Example inv-26 <span>missed by 3 of 4</span></h3>
+<div class="pair">
+<div class="input" tabindex="0" aria-label="Input">
+<pre>To Orchard School Trust
+From Corner Print Shop
+27 March 2026
+
+Tax invoice CO29811
+Purchase order PO-70994
+- 4 Lunch platters @ $18.75
+- 3 Hydraulic seal kit @ $133.90
+- 500 Door hanger printing @ $0.42
+Net $686.70 / VAT $0.00 / Gross $686.70
+Payment by 10 April 2026</pre></div>
+<div><div class="scroll"><table>
+<thead><tr><th>Field</th><th>Expected</th><th>Qwen2.5 0.5B</th><th>Qwen2.5 1.5B</th><th>Llama 3.2 1B</th><th>Gemma 3 1B</th></tr></thead>
+<tbody>
+<tr><th>vendor</th><td>Corner Print Shop</td>
+<td>Corner Print Shop</td><td>Corner Print Shop</td><td>Corner Print Shop</td><td>Corner Print Shop</td></tr>
+<tr><th>invoice_number</th><td>CO29811</td>
+<td>CO29811</td><td>CO29811</td><td>CO29811</td><td>CO29811</td></tr>
+<tr><th>invoice_date</th><td>2026-03-27</td>
+<td>2026-03-27</td><td>2026-03-27</td><td>27 March 2026</td><td>2026-03-27</td></tr>
+<tr><th>total</th><td>686.70</td>
+<td>$686.70</td><td>686.70</td><td>686.70</td><td>$686.70</td></tr>
+<tr><th>currency</th><td>USD</td>
+<td>USD</td><td>USD</td><td>USD</td><td>USD</td></tr>
+<tr><th>po_number</th><td>PO-70994</td>
+<td class="bad">(none)</td><td>PO-70994</td><td class="bad">(none)</td><td class="bad">(none)</td></tr>
+</tbody></table></div>
+<details><summary>Raw answers and reasons</summary>
+<h4>Qwen2.5 0.5B: wrong: po_number</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Corner Print Shop&#34;,
+  &#34;invoice_number&#34;: &#34;CO29811&#34;,
+  &#34;invoice_date&#34;: &#34;2026-03-27&#34;,
+  &#34;total&#34;: &#34;$686.70&#34;,
+  &#34;currency&#34;: &#34;USD&#34;,
+  &#34;po_number&#34;: null
+}
+```</pre><h4>Qwen2.5 1.5B: right</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Corner Print Shop&#34;,
+  &#34;invoice_number&#34;: &#34;CO29811&#34;,
+  &#34;invoice_date&#34;: &#34;2026-03-27&#34;,
+  &#34;total&#34;: &#34;686.70&#34;,
+  &#34;currency&#34;: &#34;USD&#34;,
+  &#34;po_number&#34;: &#34;PO-70994&#34;
+}
+```</pre><h4>Llama 3.2 1B: wrong: po_number</h4><pre>Here&#39;s the JSON object with the extracted fields:
+
+```json
+{
+  &#34;vendor&#34;: &#34;Corner Print Shop&#34;,
+  &#34;invoice_number&#34;: &#34;CO29811&#34;,
+  &#34;invoice_date&#34;: &#34;27 March 2026&#34;,
+  &#34;total&#34;: 686.70,
+  &#34;currency&#34;: &#34;USD&#34;,
+  &#34;po_number&#34;: null
+}
+```
+
+Note that I&#39;ve left the `po_number` field as `null`, assuming it&#39;s not provided in the given text. If you need to include it, please provide more information about how it should be handled.</pre><h4>Gemma 3 1B: wrong: po_number</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Corner Print Shop&#34;,
+  &#34;invoice_number&#34;: &#34;CO29811&#34;,
+  &#34;invoice_date&#34;: &#34;2026-03-27&#34;,
+  &#34;total&#34;: &#34;$686.70&#34;,
+  &#34;currency&#34;: &#34;USD&#34;,
+  &#34;po_number&#34;: null
+}
+```</pre></details></div>
+</div></article>
+<article class="case" data-missed="0 2 3">
+<h3>Example inv-27 <span>missed by 3 of 4</span></h3>
+<div class="pair">
+<div class="input" tabindex="0" aria-label="Input">
+<pre>From: accounts@example.com
+Subject: Invoice VE11866 from Vela Logistics BV
+
+Hello,
+Please find below our charges for Fenwick Foods, issued October 12, 2026.
+  House blend beans, 5 kg, qty 2: €148.00
+With tax of €29.60 the amount due is €177.60, payable by November 26, 2026.
+This relates to your order PO-95154.
+Kind regards
+Vela Logistics BV</pre></div>
+<div><div class="scroll"><table>
+<thead><tr><th>Field</th><th>Expected</th><th>Qwen2.5 0.5B</th><th>Qwen2.5 1.5B</th><th>Llama 3.2 1B</th><th>Gemma 3 1B</th></tr></thead>
+<tbody>
+<tr><th>vendor</th><td>Vela Logistics BV</td>
+<td>Vela Logistics BV</td><td>Vela Logistics BV</td><td>Vela Logistics BV</td><td>Vela Logistics BV</td></tr>
+<tr><th>invoice_number</th><td>VE11866</td>
+<td>VE11866</td><td>VE11866</td><td class="bad">(none)</td><td>VE11866</td></tr>
+<tr><th>invoice_date</th><td>2026-10-12</td>
+<td>2026-10-12</td><td>2026-10-12</td><td>2026-10-12</td><td>2026-10-12</td></tr>
+<tr><th>total</th><td>177.60</td>
+<td class="bad">{&#34;amount&#34;: {&#34;EUR&#34;: &#34;177.6&#34;, &#34;USD&#34;: null}}</td><td>€177.60</td><td>177.60</td><td>177.60</td></tr>
+<tr><th>currency</th><td>EUR</td>
+<td class="bad">USD</td><td>EUR</td><td class="bad">USD</td><td>EUR</td></tr>
+<tr><th>po_number</th><td>PO-95154</td>
+<td class="bad">95154</td><td>PO-95154</td><td class="bad">(none)</td><td class="bad">(none)</td></tr>
+</tbody></table></div>
+<details><summary>Raw answers and reasons</summary>
+<h4>Qwen2.5 0.5B: wrong: total, currency, po_number</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Vela Logistics BV&#34;,
+  &#34;invoice_number&#34;: &#34;VE11866&#34;,
+  &#34;invoice_date&#34;: &#34;2026-10-12&#34;,
+  &#34;total&#34;: {
+    &#34;amount&#34;: {
+      &#34;EUR&#34;: 177.6,
+      &#34;USD&#34;: null
+    }
+  },
+  &#34;currency&#34;: &#34;USD&#34;,
+  &#34;po_number&#34;: &#34;95154&#34;
+}
+```</pre><h4>Qwen2.5 1.5B: right</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Vela Logistics BV&#34;,
+  &#34;invoice_number&#34;: &#34;VE11866&#34;,
+  &#34;invoice_date&#34;: &#34;2026-10-12&#34;,
+  &#34;total&#34;: &#34;€177.60&#34;,
+  &#34;currency&#34;: &#34;EUR&#34;,
+  &#34;po_number&#34;: &#34;PO-95154&#34;
+}
+```</pre><h4>Llama 3.2 1B: wrong: invoice_number, currency, po_number</h4><pre>Here&#39;s the JSON object with the extracted fields:
+
+```json
+{
+  &#34;vendor&#34;: &#34;Vela Logistics BV&#34;,
+  &#34;invoice_number&#34;: null,
+  &#34;invoice_date&#34;: &#34;2026-10-12&#34;,
+  &#34;total&#34;: 177.60,
+  &#34;currency&#34;: &#34;USD&#34;,
+  &#34;po_number&#34;: null
+}
+```
+
+Note that I&#39;ve left the `po_number` field as `null`, assuming it might not be present in this specific invoice. If you need to include it, simply replace `null` with the actual value.</pre><h4>Gemma 3 1B: wrong: po_number</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Vela Logistics BV&#34;,
+  &#34;invoice_number&#34;: &#34;VE11866&#34;,
+  &#34;invoice_date&#34;: &#34;2026-10-12&#34;,
+  &#34;total&#34;: &#34;177.60&#34;,
+  &#34;currency&#34;: &#34;EUR&#34;,
+  &#34;po_number&#34;: null
+}
+```</pre></details></div>
+</div></article>
+<article class="case" data-missed="0 2 3">
+<h3>Example inv-29 <span>missed by 3 of 4</span></h3>
+<div class="pair">
+<div class="input" tabindex="0" aria-label="Input">
+<pre>STATEMENT AND INVOICE
+Atlas Lab Equipment
+
+Bill to: Ridgeway Clinic
+Order date: 2026-05-08
+Invoice date: 2026-05-17
+Invoice #INV-7865
+PO number: PO-56371
+Door hanger printing (2500) $1,050.00
+Hydraulic seal kit (4) $535.60
+Tax: $301.26
+This invoice: $1,886.86
+Previous balance: $593.00 (already paid, thank you)</pre></div>
+<div><div class="scroll"><table>
+<thead><tr><th>Field</th><th>Expected</th><th>Qwen2.5 0.5B</th><th>Qwen2.5 1.5B</th><th>Llama 3.2 1B</th><th>Gemma 3 1B</th></tr></thead>
+<tbody>
+<tr><th>vendor</th><td>Atlas Lab Equipment</td>
+<td class="bad">Ridgeway Clinic</td><td>Atlas Lab Equipment</td><td>Atlas Lab Equipment</td><td>Atlas Lab Equipment</td></tr>
+<tr><th>invoice_number</th><td>INV-7865</td>
+<td>INV-7865</td><td>INV-7865</td><td>INV-7865</td><td>INV-7865</td></tr>
+<tr><th>invoice_date</th><td>2026-05-17</td>
+<td>2026-05-17</td><td>2026-05-17</td><td>2026-05-17</td><td>2026-05-17</td></tr>
+<tr><th>total</th><td>1886.86</td>
+<td>$1,886.86</td><td>1,886.86</td><td>1886.86</td><td>$1,886.86</td></tr>
+<tr><th>currency</th><td>USD</td>
+<td>USD</td><td>USD</td><td>USD</td><td>USD</td></tr>
+<tr><th>po_number</th><td>PO-56371</td>
+<td class="bad">(none)</td><td>PO-56371</td><td class="bad">(none)</td><td class="bad">(none)</td></tr>
+</tbody></table></div>
+<details><summary>Raw answers and reasons</summary>
+<h4>Qwen2.5 0.5B: wrong: vendor, po_number</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Ridgeway Clinic&#34;,
+  &#34;invoice_number&#34;: &#34;INV-7865&#34;,
+  &#34;invoice_date&#34;: &#34;2026-05-17&#34;,
+  &#34;total&#34;: &#34;$1,886.86&#34;,
+  &#34;currency&#34;: &#34;USD&#34;,
+  &#34;po_number&#34;: null
+}
+```</pre><h4>Qwen2.5 1.5B: right</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Atlas Lab Equipment&#34;,
+  &#34;invoice_number&#34;: &#34;INV-7865&#34;,
+  &#34;invoice_date&#34;: &#34;2026-05-17&#34;,
+  &#34;total&#34;: &#34;1,886.86&#34;,
+  &#34;currency&#34;: &#34;USD&#34;,
+  &#34;po_number&#34;: &#34;PO-56371&#34;
+}
+```</pre><h4>Llama 3.2 1B: wrong: po_number</h4><pre>Here&#39;s the JSON object with the extracted fields:
+
+```json
+{
+  &#34;vendor&#34;: &#34;Atlas Lab Equipment&#34;,
+  &#34;invoice_number&#34;: &#34;INV-7865&#34;,
+  &#34;invoice_date&#34;: &#34;2026-05-17&#34;,
+  &#34;total&#34;: 1886.86,
+  &#34;currency&#34;: &#34;USD&#34;,
+  &#34;po_number&#34;: null
+}
+```
+
+Note that I&#39;ve left the `po_number` field as `null`, since it&#39;s not provided in the invoice data.</pre><h4>Gemma 3 1B: wrong: po_number</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Atlas Lab Equipment&#34;,
+  &#34;invoice_number&#34;: &#34;INV-7865&#34;,
+  &#34;invoice_date&#34;: &#34;2026-05-17&#34;,
+  &#34;total&#34;: &#34;$1,886.86&#34;,
+  &#34;currency&#34;: &#34;USD&#34;,
+  &#34;po_number&#34;: null
+}
+```</pre></details></div>
+</div></article>
+<article class="case" data-missed="0 2 3">
+<h3>Example inv-30 <span>missed by 3 of 4</span></h3>
+<div class="pair">
+<div class="input" tabindex="0" aria-label="Input">
+<pre>INV0ICE   INV-3487
+Issued 12 Mar 2026   Pay by 26 Apr 2026
+Seller: Hartley Legal LLP     Buyer: Orchard School Trust
+P.O. PO-67688
+Description / Qty / Amount
+Hydraulic seal kit / 1 / €133.90
+Excl. tax €133.90   Tax €33.48   Incl. tax €167.38
+Thank you for your business</pre></div>
+<div><div class="scroll"><table>
+<thead><tr><th>Field</th><th>Expected</th><th>Qwen2.5 0.5B</th><th>Qwen2.5 1.5B</th><th>Llama 3.2 1B</th><th>Gemma 3 1B</th></tr></thead>
+<tbody>
+<tr><th>vendor</th><td>Hartley Legal LLP</td>
+<td>Hartley Legal LLP</td><td>Hartley Legal LLP</td><td>Hartley Legal LLP</td><td>Hartley Legal LLP</td></tr>
+<tr><th>invoice_number</th><td>INV-3487</td>
+<td class="bad">INV0ICE</td><td>INV-3487</td><td>INV-3487</td><td>INV-3487</td></tr>
+<tr><th>invoice_date</th><td>2026-03-12</td>
+<td>2026-03-12</td><td>2026-03-12</td><td>2026-03-12</td><td>2026-03-12</td></tr>
+<tr><th>total</th><td>167.38</td>
+<td class="bad">{&#34;USD&#34;: &#34;€133.90&#34;, &#34;EUR&#34;: &#34;€133.90&#34;}</td><td>€167.38</td><td class="bad">133.90</td><td class="bad">€133.90</td></tr>
+<tr><th>currency</th><td>EUR</td>
+<td class="bad">USD</td><td>EUR</td><td>EUR</td><td>EUR</td></tr>
+<tr><th>po_number</th><td>PO-67688</td>
+<td class="bad">(none)</td><td>PO-67688</td><td class="bad">(none)</td><td class="bad">(none)</td></tr>
+</tbody></table></div>
+<details><summary>Raw answers and reasons</summary>
+<h4>Qwen2.5 0.5B: wrong: invoice_number, total, currency, po_number</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Hartley Legal LLP&#34;,
+  &#34;invoice_number&#34;: &#34;INV0ICE&#34;,
+  &#34;invoice_date&#34;: &#34;2026-03-12&#34;,
+  &#34;total&#34;: {
+    &#34;USD&#34;: &#34;€133.90&#34;,
+    &#34;EUR&#34;: &#34;€133.90&#34;
+  },
+  &#34;currency&#34;: &#34;USD&#34;,
+  &#34;po_number&#34;: null
+}
+```</pre><h4>Qwen2.5 1.5B: right</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Hartley Legal LLP&#34;,
+  &#34;invoice_number&#34;: &#34;INV-3487&#34;,
+  &#34;invoice_date&#34;: &#34;2026-03-12&#34;,
+  &#34;total&#34;: &#34;€167.38&#34;,
+  &#34;currency&#34;: &#34;EUR&#34;,
+  &#34;po_number&#34;: &#34;PO-67688&#34;
+}
+```</pre><h4>Llama 3.2 1B: wrong: total, po_number</h4><pre>Here&#39;s the JSON object with the extracted fields:
+
+```json
+{
+  &#34;vendor&#34;: &#34;Hartley Legal LLP&#34;,
+  &#34;invoice_number&#34;: &#34;INV-3487&#34;,
+  &#34;invoice_date&#34;: &#34;2026-03-12&#34;,
+  &#34;total&#34;: 133.90,
+  &#34;currency&#34;: &#34;EUR&#34;,
+  &#34;po_number&#34;: null
+}
+```
+
+Note that the currency is set to EUR, which corresponds to the ISO code for Euro (€).</pre><h4>Gemma 3 1B: wrong: total, po_number</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Hartley Legal LLP&#34;,
+  &#34;invoice_number&#34;: &#34;INV-3487&#34;,
+  &#34;invoice_date&#34;: &#34;2026-03-12&#34;,
+  &#34;total&#34;: &#34;€133.90&#34;,
+  &#34;currency&#34;: &#34;EUR&#34;,
+  &#34;po_number&#34;: null
+}
+```</pre></details></div>
+</div></article>
+<article class="case" data-missed="0 2">
+<h3>Example inv-13 <span>missed by 2 of 4</span></h3>
+<div class="pair short">
+<div class="input" tabindex="0" aria-label="Input">
+<pre>Greystone Security
+INVOICE
+
+Invoice no: INV-4800
+Date: 2026-04-05
+Due: 2026-04-19
+Bill to: Ridgeway Clinic
+
+Hydraulic seal kit  3 x £133.90  £401.70
+Lunch platters  3 x £18.75  £56.25
+
+Subtotal £457.95
+Tax £36.64
+TOTAL £494.59</pre></div>
+<div><div class="scroll"><table>
+<thead><tr><th>Field</th><th>Expected</th><th>Qwen2.5 0.5B</th><th>Qwen2.5 1.5B</th><th>Llama 3.2 1B</th><th>Gemma 3 1B</th></tr></thead>
+<tbody>
+<tr><th>vendor</th><td>Greystone Security</td>
+<td>Greystone Security</td><td>Greystone Security</td><td>Greystone Security</td><td>Greystone Security</td></tr>
+<tr><th>invoice_number</th><td>INV-4800</td>
+<td>INV-4800</td><td>INV-4800</td><td>INV-4800</td><td>INV-4800</td></tr>
+<tr><th>invoice_date</th><td>2026-04-05</td>
+<td>2026-04-05</td><td>2026-04-05</td><td>2026-04-05</td><td>2026-04-05</td></tr>
+<tr><th>total</th><td>494.59</td>
+<td>$494.59</td><td>£494.59</td><td>494.59</td><td>£494.59</td></tr>
+<tr><th>currency</th><td>GBP</td>
+<td class="bad">USD</td><td>GBP</td><td class="bad">USD</td><td>GBP</td></tr>
+<tr><th>po_number</th><td>(none)</td>
+<td>(none)</td><td>(none)</td><td>(none)</td><td>(none)</td></tr>
+</tbody></table></div>
+<details><summary>Raw answers and reasons</summary>
+<h4>Qwen2.5 0.5B: wrong: currency</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Greystone Security&#34;,
+  &#34;invoice_number&#34;: &#34;INV-4800&#34;,
+  &#34;invoice_date&#34;: &#34;2026-04-05&#34;,
+  &#34;total&#34;: &#34;$494.59&#34;,
+  &#34;currency&#34;: &#34;USD&#34;,
+  &#34;po_number&#34;: null
+}
+```</pre><h4>Qwen2.5 1.5B: right</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Greystone Security&#34;,
+  &#34;invoice_number&#34;: &#34;INV-4800&#34;,
+  &#34;invoice_date&#34;: &#34;2026-04-05&#34;,
+  &#34;total&#34;: &#34;£494.59&#34;,
+  &#34;currency&#34;: &#34;GBP&#34;,
+  &#34;po_number&#34;: null
+}
+```</pre><h4>Llama 3.2 1B: wrong: currency</h4><pre>Here&#39;s the JSON object with the requested fields:
+
+```json
+{
+  &#34;vendor&#34;: &#34;Greystone Security&#34;,
+  &#34;invoice_number&#34;: &#34;INV-4800&#34;,
+  &#34;invoice_date&#34;: &#34;2026-04-05&#34;,
+  &#34;total&#34;: 494.59,
+  &#34;currency&#34;: &#34;USD&#34;,
+  &#34;po_number&#34;: null
+}
+```
+
+Note that I&#39;ve left the `po_number` field as `null`, assuming it&#39;s not provided in the given invoice data. If you need to include it, simply provide its value and I&#39;ll update the JSON accordingly.</pre><h4>Gemma 3 1B: right</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Greystone Security&#34;,
+  &#34;invoice_number&#34;: &#34;INV-4800&#34;,
+  &#34;invoice_date&#34;: &#34;2026-04-05&#34;,
+  &#34;total&#34;: &#34;£494.59&#34;,
+  &#34;currency&#34;: &#34;GBP&#34;,
+  &#34;po_number&#34;: null
+}
+```</pre></details></div>
+</div></article>
+<article class="case" data-missed="0 2">
+<h3>Example inv-22 <span>missed by 2 of 4</span></h3>
+<div class="pair">
+<div class="input" tabindex="0" aria-label="Input">
+<pre>Bluefin Hosting Inc. | Invoice 2026/304 | 29-Jul-2026
+Customer: Orchard School Trust
+1 | Alarm maintenance | €180.00
+3 | A4 paper, 80gsm, box | €73.50
+Sub-total | €253.50
+Tax | €50.70
+Invoice total | €304.20
+Less deposit paid | -€76.05
+Balance due | €228.15</pre></div>
+<div><div class="scroll"><table>
+<thead><tr><th>Field</th><th>Expected</th><th>Qwen2.5 0.5B</th><th>Qwen2.5 1.5B</th><th>Llama 3.2 1B</th><th>Gemma 3 1B</th></tr></thead>
+<tbody>
+<tr><th>vendor</th><td>Bluefin Hosting Inc.</td>
+<td>Bluefin Hosting Inc.</td><td>Bluefin Hosting Inc.</td><td>Bluefin Hosting Inc.</td><td>Bluefin Hosting Inc.</td></tr>
+<tr><th>invoice_number</th><td>2026/304</td>
+<td>2026/304</td><td>2026/304</td><td>2026/304</td><td>2026/304</td></tr>
+<tr><th>invoice_date</th><td>2026-07-29</td>
+<td>2026-07-29</td><td>2026-07-29</td><td>29-Jul-2026</td><td>2026-07-29</td></tr>
+<tr><th>total</th><td>304.20</td>
+<td class="bad">{&#34;amount&#34;: &#34;€304.20&#34;, &#34;currency&#34;: &#34;USD&#34;}</td><td>€304.20</td><td>304.20</td><td>€304.20</td></tr>
+<tr><th>currency</th><td>EUR</td>
+<td class="bad">USD</td><td>EUR</td><td class="bad">USD</td><td>EUR</td></tr>
+<tr><th>po_number</th><td>(none)</td>
+<td>(none)</td><td>(none)</td><td>(none)</td><td>(none)</td></tr>
+</tbody></table></div>
+<details><summary>Raw answers and reasons</summary>
+<h4>Qwen2.5 0.5B: wrong: total, currency</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Bluefin Hosting Inc.&#34;,
+  &#34;invoice_number&#34;: &#34;2026/304&#34;,
+  &#34;invoice_date&#34;: &#34;2026-07-29&#34;,
+  &#34;total&#34;: {
+    &#34;amount&#34;: &#34;€304.20&#34;,
+    &#34;currency&#34;: &#34;USD&#34;
+  },
+  &#34;currency&#34;: &#34;USD&#34;,
+  &#34;po_number&#34;: null
+}
+```</pre><h4>Qwen2.5 1.5B: right</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Bluefin Hosting Inc.&#34;,
+  &#34;invoice_number&#34;: &#34;2026/304&#34;,
+  &#34;invoice_date&#34;: &#34;2026-07-29&#34;,
+  &#34;total&#34;: &#34;€304.20&#34;,
+  &#34;currency&#34;: &#34;EUR&#34;,
+  &#34;po_number&#34;: null
+}
+```</pre><h4>Llama 3.2 1B: wrong: currency</h4><pre>Here&#39;s the JSON object with the extracted fields:
+
+```json
+{
+  &#34;vendor&#34;: &#34;Bluefin Hosting Inc.&#34;,
+  &#34;invoice_number&#34;: &#34;2026/304&#34;,
+  &#34;invoice_date&#34;: &#34;29-Jul-2026&#34;,
+  &#34;total&#34;: 304.20,
+  &#34;currency&#34;: &#34;USD&#34;,
+  &#34;po_number&#34;: null
+}
+```
+
+Let me know if you need any further assistance!</pre><h4>Gemma 3 1B: right</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Bluefin Hosting Inc.&#34;,
+  &#34;invoice_number&#34;: &#34;2026/304&#34;,
+  &#34;invoice_date&#34;: &#34;2026-07-29&#34;,
+  &#34;total&#34;: &#34;€304.20&#34;,
+  &#34;currency&#34;: &#34;EUR&#34;,
+  &#34;po_number&#34;: null
+}
+```</pre></details></div>
+</div></article>
+<article class="case" data-missed="0 2">
+<h3>Example inv-28 <span>missed by 2 of 4</span></h3>
+<div class="pair">
+<div class="input" tabindex="0" aria-label="Input">
+<pre>Greystone Security | Invoice INV-4457 | 15-Aug-2026
+Customer: Delmar Hotels
+12 | House blend beans, 5 kg | £888.00
+3 | Pallet transport | £427.20
+Sub-total | £1,315.20
+Tax | £105.22
+Invoice total | £1,420.42
+Less deposit paid | -£355.11
+Balance due | £1,065.31</pre></div>
+<div><div class="scroll"><table>
+<thead><tr><th>Field</th><th>Expected</th><th>Qwen2.5 0.5B</th><th>Qwen2.5 1.5B</th><th>Llama 3.2 1B</th><th>Gemma 3 1B</th></tr></thead>
+<tbody>
+<tr><th>vendor</th><td>Greystone Security</td>
+<td>Greystone Security</td><td>Greystone Security</td><td>Greystone Security</td><td>Greystone Security</td></tr>
+<tr><th>invoice_number</th><td>INV-4457</td>
+<td>INV-4457</td><td>INV-4457</td><td>INV-4457</td><td>INV-4457</td></tr>
+<tr><th>invoice_date</th><td>2026-08-15</td>
+<td>2026-08-15</td><td>2026-08-15</td><td>15-Aug-2026</td><td>2026-08-15</td></tr>
+<tr><th>total</th><td>1420.42</td>
+<td>$1,420.42</td><td>£1,420.42</td><td>1420.42</td><td>£1,420.42</td></tr>
+<tr><th>currency</th><td>GBP</td>
+<td class="bad">USD</td><td>GBP</td><td class="bad">USD</td><td>GBP</td></tr>
+<tr><th>po_number</th><td>(none)</td>
+<td>(none)</td><td>(none)</td><td>(none)</td><td>(none)</td></tr>
+</tbody></table></div>
+<details><summary>Raw answers and reasons</summary>
+<h4>Qwen2.5 0.5B: wrong: currency</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Greystone Security&#34;,
+  &#34;invoice_number&#34;: &#34;INV-4457&#34;,
+  &#34;invoice_date&#34;: &#34;2026-08-15&#34;,
+  &#34;total&#34;: &#34;$1,420.42&#34;,
+  &#34;currency&#34;: &#34;USD&#34;,
+  &#34;po_number&#34;: null
+}
+```</pre><h4>Qwen2.5 1.5B: right</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Greystone Security&#34;,
+  &#34;invoice_number&#34;: &#34;INV-4457&#34;,
+  &#34;invoice_date&#34;: &#34;2026-08-15&#34;,
+  &#34;total&#34;: &#34;£1,420.42&#34;,
+  &#34;currency&#34;: &#34;GBP&#34;,
+  &#34;po_number&#34;: null
+}
+```</pre><h4>Llama 3.2 1B: wrong: currency</h4><pre>Here&#39;s the JSON object with the extracted fields:
+
+```json
+{
+  &#34;vendor&#34;: &#34;Greystone Security&#34;,
+  &#34;invoice_number&#34;: &#34;INV-4457&#34;,
+  &#34;invoice_date&#34;: &#34;15-Aug-2026&#34;,
+  &#34;total&#34;: 1420.42,
+  &#34;currency&#34;: &#34;USD&#34;,
+  &#34;po_number&#34;: null
+}
+```
+
+Note that I&#39;ve left the `po_number` field as `null`, assuming it&#39;s not provided in the given data. If you need to include it, please provide more information about how it should be handled.</pre><h4>Gemma 3 1B: right</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Greystone Security&#34;,
+  &#34;invoice_number&#34;: &#34;INV-4457&#34;,
+  &#34;invoice_date&#34;: &#34;2026-08-15&#34;,
+  &#34;total&#34;: &#34;£1,420.42&#34;,
+  &#34;currency&#34;: &#34;GBP&#34;,
+  &#34;po_number&#34;: null
+}
+```</pre></details></div>
+</div></article>
+<article class="case" data-missed="2">
+<h3>Example inv-04 <span>missed by 1 of 4</span></h3>
+<div class="pair">
+<div class="input" tabindex="0" aria-label="Input">
+<pre>Kestrel Freight GmbH | Invoice KE50433 | 19-Mar-2026
+Customer: Delmar Hotels
+12 | Lunch platters | $225.00
+2 | Site visit, half day | $620.00
+3 | Hydraulic seal kit | $401.70
+Sub-total | $1,246.70
+Tax | $236.87
+Invoice total | $1,483.57
+Less deposit paid | -$370.89
+Balance due | $1,112.68</pre></div>
+<div><div class="scroll"><table>
+<thead><tr><th>Field</th><th>Expected</th><th>Qwen2.5 0.5B</th><th>Qwen2.5 1.5B</th><th>Llama 3.2 1B</th><th>Gemma 3 1B</th></tr></thead>
+<tbody>
+<tr><th>vendor</th><td>Kestrel Freight GmbH</td>
+<td>Kestrel Freight GmbH</td><td>Kestrel Freight GmbH</td><td>Kestrel Freight GmbH</td><td>Kestrel Freight GmbH</td></tr>
+<tr><th>invoice_number</th><td>KE50433</td>
+<td>KE50433</td><td>KE50433</td><td>KE50433</td><td>KE50433</td></tr>
+<tr><th>invoice_date</th><td>2026-03-19</td>
+<td>2026-03-19</td><td>2026-03-19</td><td>19-Mar-2026</td><td>2026-03-19</td></tr>
+<tr><th>total</th><td>1483.57</td>
+<td>$1,483.57</td><td>$1,483.57</td><td class="bad">1148.70</td><td>1483.57</td></tr>
+<tr><th>currency</th><td>USD</td>
+<td>USD</td><td>USD</td><td>USD</td><td>USD</td></tr>
+<tr><th>po_number</th><td>(none)</td>
+<td>(none)</td><td>(none)</td><td>(none)</td><td>(none)</td></tr>
+</tbody></table></div>
+<details><summary>Raw answers and reasons</summary>
+<h4>Qwen2.5 0.5B: right</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Kestrel Freight GmbH&#34;,
+  &#34;invoice_number&#34;: &#34;KE50433&#34;,
+  &#34;invoice_date&#34;: &#34;2026-03-19&#34;,
+  &#34;total&#34;: &#34;$1,483.57&#34;,
+  &#34;currency&#34;: &#34;USD&#34;,
+  &#34;po_number&#34;: null
+}
+```</pre><h4>Qwen2.5 1.5B: right</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Kestrel Freight GmbH&#34;,
+  &#34;invoice_number&#34;: &#34;KE50433&#34;,
+  &#34;invoice_date&#34;: &#34;2026-03-19&#34;,
+  &#34;total&#34;: &#34;$1,483.57&#34;,
+  &#34;currency&#34;: &#34;USD&#34;,
+  &#34;po_number&#34;: null
+}
+```</pre><h4>Llama 3.2 1B: wrong: total</h4><pre>Here&#39;s the JSON object with the extracted fields:
+
+```json
+{
+  &#34;vendor&#34;: &#34;Kestrel Freight GmbH&#34;,
+  &#34;invoice_number&#34;: &#34;KE50433&#34;,
+  &#34;invoice_date&#34;: &#34;19-Mar-2026&#34;,
+  &#34;total&#34;: 1148.70,
+  &#34;currency&#34;: &#34;USD&#34;,
+  &#34;po_number&#34;: null
+}
+```
+
+Note that I&#39;ve assumed the currency is USD, as it&#39;s not explicitly stated in the text. If you need to use a different currency code, please let me know and I&#39;ll update the JSON accordingly.</pre><h4>Gemma 3 1B: right</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Kestrel Freight GmbH&#34;,
+  &#34;invoice_number&#34;: &#34;KE50433&#34;,
+  &#34;invoice_date&#34;: &#34;2026-03-19&#34;,
+  &#34;total&#34;: &#34;1483.57&#34;,
+  &#34;currency&#34;: &#34;USD&#34;,
+  &#34;po_number&#34;: null
+}
+```</pre></details></div>
+</div></article>
+<article class="case" data-missed="0">
+<h3>Example inv-10 <span>missed by 1 of 4</span></h3>
+<div class="pair">
+<div class="input" tabindex="0" aria-label="Input">
+<pre>Lindqvist Maskin AB | Invoice LI60566 | 27-Oct-2026
+Customer: Orchard School Trust
+3 | A4 paper, 80gsm, box | 73.50 SEK
+2 | Cable, 100 m reel | 174.70 SEK
+Sub-total | 248.20 SEK
+Tax | 62.05 SEK
+Invoice total | 310.25 SEK
+Less deposit paid | -77.56 SEK
+Balance due | 232.69 SEK</pre></div>
+<div><div class="scroll"><table>
+<thead><tr><th>Field</th><th>Expected</th><th>Qwen2.5 0.5B</th><th>Qwen2.5 1.5B</th><th>Llama 3.2 1B</th><th>Gemma 3 1B</th></tr></thead>
+<tbody>
+<tr><th>vendor</th><td>Lindqvist Maskin AB</td>
+<td>Lindqvist Maskin AB</td><td>Lindqvist Maskin AB</td><td>Lindqvist Maskin AB</td><td>Lindqvist Maskin AB</td></tr>
+<tr><th>invoice_number</th><td>LI60566</td>
+<td>LI60566</td><td>LI60566</td><td>LI60566</td><td>LI60566</td></tr>
+<tr><th>invoice_date</th><td>2026-10-27</td>
+<td>27-Oct-2026</td><td>2026-10-27</td><td>27-Oct-2026</td><td>2026-10-27</td></tr>
+<tr><th>total</th><td>310.25</td>
+<td class="bad">{&#34;SEK&#34;: &#34;310.25&#34;, &#34;USD&#34;: null}</td><td>310.25 SEK</td><td>310.25</td><td>310.25 SEK</td></tr>
+<tr><th>currency</th><td>SEK</td>
+<td class="bad">USD</td><td>SEK</td><td>SEK</td><td>SEK</td></tr>
+<tr><th>po_number</th><td>(none)</td>
+<td>(none)</td><td>(none)</td><td>(none)</td><td>(none)</td></tr>
+</tbody></table></div>
+<details><summary>Raw answers and reasons</summary>
+<h4>Qwen2.5 0.5B: wrong: total, currency</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Lindqvist Maskin AB&#34;,
+  &#34;invoice_number&#34;: &#34;LI60566&#34;,
+  &#34;invoice_date&#34;: &#34;27-Oct-2026&#34;,
+  &#34;total&#34;: {
+    &#34;SEK&#34;: 310.25,
+    &#34;USD&#34;: null
+  },
+  &#34;currency&#34;: &#34;USD&#34;,
+  &#34;po_number&#34;: null
+}
+```</pre><h4>Qwen2.5 1.5B: right</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Lindqvist Maskin AB&#34;,
+  &#34;invoice_number&#34;: &#34;LI60566&#34;,
+  &#34;invoice_date&#34;: &#34;2026-10-27&#34;,
+  &#34;total&#34;: &#34;310.25 SEK&#34;,
+  &#34;currency&#34;: &#34;SEK&#34;,
+  &#34;po_number&#34;: null
+}
+```</pre><h4>Llama 3.2 1B: right</h4><pre>Here&#39;s the JSON object with the extracted fields:
+
+```json
+{
+  &#34;vendor&#34;: &#34;Lindqvist Maskin AB&#34;,
+  &#34;invoice_number&#34;: &#34;LI60566&#34;,
+  &#34;invoice_date&#34;: &#34;27-Oct-2026&#34;,
+  &#34;total&#34;: 310.25,
+  &#34;currency&#34;: &#34;SEK&#34;,
+  &#34;po_number&#34;: null
+}
+```
+
+Let me know if you need any further assistance!</pre><h4>Gemma 3 1B: right</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Lindqvist Maskin AB&#34;,
+  &#34;invoice_number&#34;: &#34;LI60566&#34;,
+  &#34;invoice_date&#34;: &#34;2026-10-27&#34;,
+  &#34;total&#34;: &#34;310.25 SEK&#34;,
+  &#34;currency&#34;: &#34;SEK&#34;,
+  &#34;po_number&#34;: null
+}
+```</pre></details></div>
+</div></article>
+<article class="case" data-missed="0">
+<h3>Example inv-25 <span>missed by 1 of 4</span></h3>
+<div class="pair">
+<div class="input" tabindex="0" aria-label="Input">
+<pre>Lindqvist Maskin AB
+INVOICE
+
+Invoice no: 2026/589
+Date: 2026-03-07
+Due: 2026-04-06
+Bill to: Ridgeway Clinic
+
+Logo revisions  4 x 95.00 SEK  380.00 SEK
+Site visit, half day  4 x 310.00 SEK  1,240.00 SEK
+Managed server, monthly  1 x 219.00 SEK  219.00 SEK
+
+Subtotal 1,839.00 SEK
+Tax 459.75 SEK
+TOTAL 2,298.75 SEK</pre></div>
+<div><div class="scroll"><table>
+<thead><tr><th>Field</th><th>Expected</th><th>Qwen2.5 0.5B</th><th>Qwen2.5 1.5B</th><th>Llama 3.2 1B</th><th>Gemma 3 1B</th></tr></thead>
+<tbody>
+<tr><th>vendor</th><td>Lindqvist Maskin AB</td>
+<td class="bad">no answer</td><td>Lindqvist Maskin AB</td><td>Lindqvist Maskin AB</td><td>Lindqvist Maskin AB</td></tr>
+<tr><th>invoice_number</th><td>2026/589</td>
+<td class="bad">no answer</td><td>2026/589</td><td>2026/589</td><td>2026/589</td></tr>
+<tr><th>invoice_date</th><td>2026-03-07</td>
+<td class="bad">no answer</td><td>2026-03-07</td><td>2026-03-07</td><td>2026-03-07</td></tr>
+<tr><th>total</th><td>2298.75</td>
+<td class="bad">no answer</td><td>2,298.75 SEK</td><td>2298.75</td><td>2298.75 SEK</td></tr>
+<tr><th>currency</th><td>SEK</td>
+<td class="bad">no answer</td><td>SEK</td><td>SEK</td><td>SEK</td></tr>
+<tr><th>po_number</th><td>(none)</td>
+<td class="bad">no answer</td><td>(none)</td><td>(none)</td><td>(none)</td></tr>
+</tbody></table></div>
+<details><summary>Raw answers and reasons</summary>
+<h4>Qwen2.5 0.5B: no JSON object in the answer</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Lindqvist Maskin AB&#34;,
+  &#34;invoice_number&#34;: &#34;2026/589&#34;,
+  &#34;invoice_date&#34;: &#34;2026-03-07&#34;,
+  &#34;total&#34;: {
+    &#34;SEK&#34;: 1,839.00,
+    &#34;USD&#34;: 2,298.75
+  },
+  &#34;currency&#34;: &#34;SEK&#34;,
+  &#34;po_number&#34;: null
+}
+```</pre><h4>Qwen2.5 1.5B: right</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Lindqvist Maskin AB&#34;,
+  &#34;invoice_number&#34;: &#34;2026/589&#34;,
+  &#34;invoice_date&#34;: &#34;2026-03-07&#34;,
+  &#34;total&#34;: &#34;2,298.75 SEK&#34;,
+  &#34;currency&#34;: &#34;SEK&#34;,
+  &#34;po_number&#34;: null
+}
+```</pre><h4>Llama 3.2 1B: right</h4><pre>Here&#39;s the JSON object with the extracted fields:
+
+```json
+{
+  &#34;vendor&#34;: &#34;Lindqvist Maskin AB&#34;,
+  &#34;invoice_number&#34;: &#34;2026/589&#34;,
+  &#34;invoice_date&#34;: &#34;2026-03-07&#34;,
+  &#34;total&#34;: 2298.75,
+  &#34;currency&#34;: &#34;SEK&#34;,
+  &#34;po_number&#34;: null
+}
+```</pre><h4>Gemma 3 1B: right</h4><pre>```json
+{
+  &#34;vendor&#34;: &#34;Lindqvist Maskin AB&#34;,
+  &#34;invoice_number&#34;: &#34;2026/589&#34;,
+  &#34;invoice_date&#34;: &#34;2026-03-07&#34;,
+  &#34;total&#34;: &#34;2298.75 SEK&#34;,
+  &#34;currency&#34;: &#34;SEK&#34;,
+  &#34;po_number&#34;: null
+}
+```</pre></details></div>
+</div></article>
+
+<h2>How this was measured</h2>
+<p>Scored by comparing each field. Each model answered each example once, so repeat runs can differ. Calls ran one at a time, and latency is what this machine saw.</p>
+<details><summary>Prompt and model settings</summary><pre>Extract these fields from the invoice and reply with one JSON object only:
+- vendor: the company that sent the invoice
+- invoice_number
+- invoice_date: the date the invoice was issued, as YYYY-MM-DD
+- total: the full invoice amount including tax, before any deposit is deducted
+- currency: the ISO code, such as USD
+- po_number: the buyer&#39;s purchase order number, or null if there is none
+
+Invoice:
+{{text}}
+</pre>
+<h4>Qwen2.5 0.5B</h4><pre>openai/qwen2.5-0.5b-instruct at http://127.0.0.1:8101/v1
+temperature: 0
+max_tokens: 200
+</pre><h4>Qwen2.5 1.5B</h4><pre>openai/qwen2.5-1.5b-instruct at http://127.0.0.1:8102/v1
+temperature: 0
+max_tokens: 200
+</pre><h4>Llama 3.2 1B</h4><pre>openai/llama-3.2-1b-instruct at http://127.0.0.1:8103/v1
+temperature: 0
+max_tokens: 200
+</pre><h4>Gemma 3 1B</h4><pre>openai/gemma-3-1b-it at http://127.0.0.1:8104/v1
+temperature: 0
+max_tokens: 200
+</pre></details>
+</main>
+<script>
+{
+  const cases = [...document.querySelectorAll('.case')];
+  for (const input of document.querySelectorAll('[name=show]')) input.addEventListener('change', () => {
+    const total = 4;
+    let shown = 0;
+    for (const c of cases) {
+      const missed = c.dataset.missed.split(' ');
+      const show = input.value === 'any' || (input.value === 'all' ? missed.length === total : missed.includes(input.value));
+      c.hidden = !show;
+      shown += show;
+    }
+    document.getElementById('none').hidden = shown > 0;
+  });
+}
+</script>
+</body></html>

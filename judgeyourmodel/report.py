@@ -42,7 +42,7 @@ def _failures(cfg: Config, examples: list[Example], answers: dict, scores: dict,
             cases.append({
                 "example": e, "results": results, "missed": missed,
                 "image": os.path.relpath(e.image, out.parent) if e.image else None,
-                "inputs": {k: v for k, v in e.inputs.items() if k != "filename"}})
+                "inputs": {k: v for k, v in e.inputs.items() if k not in ("filename", cfg.id_column)}})
     return sorted(cases, key=lambda c: -len(c["missed"]))
 
 

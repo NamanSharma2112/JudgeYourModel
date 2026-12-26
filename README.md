@@ -3,7 +3,8 @@
 `jym` runs your own examples through several models and shows which is most accurate, fastest and
 cheapest for your task. You get one HTML report, including every failed example side by side.
 
-Open [docs/sample-report.html](docs/sample-report.html) in a browser to see a real one.
+Open [docs/sample-report.html](docs/sample-report.html) in a browser to see a real one, or
+[docs/sample-report-banking.html](docs/sample-report-banking.html) for a classification task.
 
 ## Quick start
 
