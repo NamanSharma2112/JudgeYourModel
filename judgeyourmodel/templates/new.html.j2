@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>New benchmark</title>
+<style>
+{{ ui_css|safe }}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:860px;margin:auto;padding:40px 20px 80px}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.1;letter-spacing:-.02em;margin:0 0 8px}
+h2{font-size:22px;letter-spacing:-.01em;margin:0 0 4px}
+p{margin:0 0 12px;color:var(--soft);max-width:70ch}
+section{border-top:1px solid var(--line);padding:28px 0;margin-top:28px}section+section{margin-top:0}
+label.f{display:block;font-weight:600;font-size:15px}
+input,textarea,select{width:100%;margin-top:6px;padding:10px 12px;min-height:44px;border:1px solid light-dark(#8b8f96,#6b7077);border-radius:9px;background:var(--bg);color:var(--ink);font:inherit;font-weight:400}
+textarea{min-height:170px;font:15px/1.55 ui-monospace,Menlo,Consolas,monospace;resize:vertical}
+.drop{display:block;border:2px dashed light-dark(#8b8f96,#6b7077);border-radius:16px;padding:34px 20px;text-align:center;cursor:pointer;background:var(--panel)}
+.drop.over{border-color:var(--c0)}.drop:has(:focus-visible){outline:3px solid var(--c0);outline-offset:2px}
+.drop input{position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0}
+.drop b{display:block;font-size:18px}.drop span{color:var(--soft)}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px;margin-top:18px}
+th,td{text-align:left;vertical-align:top;padding:10px;border-bottom:1px solid var(--line);min-width:172px}
+td{color:var(--soft);max-width:300px}td div{max-height:4.5em;overflow:hidden;white-space:pre-line;overflow-wrap:anywhere}
+th select{font-size:15px}th.answer,td.answer{background:light-dark(#e7f1ff,#17304f);color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}.btn{font-size:15px;padding:0 14px}
+.choice{display:flex;gap:10px;margin:0 0 10px;align-items:start;cursor:pointer}.choice input{width:20px;height:20px;min-height:0;margin:2px 0 0;flex:none}
+.choice span{color:var(--soft)}.choice b{color:var(--ink)}
+.model{background:var(--panel);border-radius:14px;padding:16px;margin-bottom:12px}
+.line{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end}
+details{margin-top:10px}summary{cursor:pointer;color:var(--soft);padding:8px 0}
+.more{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#error{background:var(--badbg);color:var(--bad);padding:14px 16px;border-radius:10px;max-width:none}
+#error:empty{display:none}
+#save{min-height:50px;padding:0 24px;font-size:17px}
+@media(max-width:560px){.more{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body><main>
+<p><a href="/" style="color:inherit">Back to benchmarks</a></p>
+<h1>New benchmark</h1>
+<p>Saved as an ordinary folder in {{ root }}. No model is called until you press Run on the next page.</p>
+<form id="form" novalidate>
+<section><label class="f" for="name">Name</label><input id="name" maxlength="80" placeholder="Invoice totals" autocomplete="off"></section>
+
+<section><h2>Your examples</h2><p>A CSV with column names in the first row, and one example per row.</p>
+<label class="drop" id="drop"><input type="file" id="file" accept=".csv,text/csv"><b id="fileName">Choose a CSV, or drop it here</b><span id="fileInfo">It stays on this machine</span></label>
+<div id="columns" hidden><p style="margin-top:20px">Mark the columns that hold the <b>right answers</b>. Models never see those.</p><div class="scroll"><table id="table"></table></div></div></section>
+
+<section><h2>The prompt</h2><p>Insert a column where its text should go.</p>
+<div class="chips" id="chips"></div><textarea id="prompt" aria-label="Prompt"></textarea></section>
+
+<section><h2>How to mark it</h2>
+<label class="choice"><input type="radio" name="score" value="exact" checked><span><b>The whole reply</b><br>The reply must equal the answer exactly. Best for categories and short answers.</span></label>
+<label class="choice"><input type="radio" name="score" value="field"><span><b>Fields in JSON</b><br>The reply is a JSON object, compared field by field. Best for pulling out several values. Your prompt should ask for JSON with these names: <b id="fieldNames">mark some answer columns first</b></span></label></section>
+
+<section><h2>Models</h2><p>Start typing to find one, or enter any LiteLLM name. For Ollama, use ollama_chat/ and the model’s name.</p>
+<div id="models"></div><button class="btn" type="button" id="add">Add another model</button>
+<datalist id="names">{% for m in models %}<option value="{{ m }}">{% endfor %}</datalist></section>
+
+<p id="error" role="alert"></p>
+<button class="btn main" id="save">Create benchmark</button>
+</form></main>
+<script>
+{
+const $ = id => document.getElementById(id);
+const post = async (path, body) => {
+  const reply = await fetch(path, {method: 'POST', headers: {'X-JYM': '1', 'Content-Type': 'application/json'}, body: JSON.stringify(body)}).catch(() => null);
+  if (!reply) throw new Error('Could not reach jym. Is it still running?');
+  const value = await reply.json();
+  if (!reply.ok) throw new Error('Not saved: ' + value.error);
+  return value;
+};
+const make = (tag, props = {}, ...children) => { const e = Object.assign(document.createElement(tag), props); e.append(...children); return e; };
+let csv = '', columns = [], kinds = {}, touched = false;
+const KINDS = [['', 'Input'], ['text', 'Answer: text'], ['number', 'Answer: number'], ['date', 'Answer: date'], ['exact', 'Answer: exact text']];
+
+function columnsChanged() {
+  const answers = columns.filter(c => kinds[c]);
+  document.querySelectorAll('#table tr').forEach(r => [...r.children].forEach((cell, i) => cell.classList.toggle('answer', !!kinds[columns[i]])));
+  $('chips').replaceChildren(...columns.filter(c => !kinds[c]).map(c => make('button', {type: 'button', className: 'btn', textContent: 'Insert ' + c, onclick() {
+    const p = $('prompt'); p.setRangeText(`{{ '{{' }}${c}{{ '}}' }}`, p.selectionStart, p.selectionEnd, 'end'); touched = true; p.focus();
+  }})));
+  $('fieldNames').textContent = answers.join(', ') || 'mark some answer columns first';
+  if (!touched && answers.length) document.querySelector(`[name=score][value=${answers.length > 1 ? 'field' : 'exact'}]`).checked = true;
+}
+
+async function load(file) {
+  if (!file) return;
+  $('error').textContent = '';
+  try {
+    if (file.size > 20e6) throw new Error('That file is over 20 MB. Use a smaller sample.');
+    let text;
+    try { text = new TextDecoder('utf-8', {fatal: true}).decode(await file.arrayBuffer()); }
+    catch { throw new Error('That file is not UTF-8 text. In Excel, save it as "CSV UTF-8".'); }
+    const p = await post('/columns', {csv: text}).catch(e => { throw new Error(e.message.replace('Not saved: ', 'Can’t use that file: ')); });
+    csv = text; columns = p.columns; kinds = {};
+    $('fileName').textContent = file.name;
+    $('fileInfo').textContent = `${p.count} example${p.count === 1 ? '' : 's'}. Choose another file to replace it.`;
+    if (!$('name').value) $('name').value = file.name.replace(/\.csv$/i, '').replace(/[-_]+/g, ' ');
+    const guess = columns.length > 1 ? columns.find(c => /^(expected|answer|label|category|output)$/i.test(c)) : '';
+    if (guess) kinds[guess] = 'text';
+    const head = make('tr', {}, ...columns.map(c => {
+      const pick = make('select', {onchange() { kinds[c] = pick.value; columnsChanged(); }}, ...KINDS.map(([v, t]) => make('option', {value: v, textContent: t, selected: v === (kinds[c] || '')})));
+      pick.setAttribute('aria-label', 'Use of ' + c);
+      return make('th', {scope: 'col'}, c, pick);
+    }));
+    $('table').replaceChildren(make('thead', {}, head), make('tbody', {}, ...p.rows.map(r => make('tr', {}, ...columns.map((_, i) => make('td', {}, make('div', {textContent: r[i] || ''})))))));
+    $('columns').hidden = false;
+    columnsChanged();
+  } catch (e) { $('error').textContent = e.message; $('error').scrollIntoView({block: 'center'}); }
+}
+$('file').onchange = e => { load(e.target.files[0]); e.target.value = ''; };
+for (const type of ['dragover', 'dragleave', 'drop']) $('drop').addEventListener(type, e => {
+  e.preventDefault(); $('drop').classList.toggle('over', type === 'dragover');
+  if (type === 'drop') load(e.dataTransfer.files[0]);
+});
+$('prompt').oninput = () => { touched = true; };
+document.querySelectorAll('[name=score]').forEach(r => r.onchange = () => { touched = true; });
+
+let count = 0;
+function addModel() {
+  const id = 'm' + count++, field = (key, label, props) => make('label', {className: 'f'}, label, make('input', {name: key, autocomplete: 'off', ...props}));
+  const main = field('model', 'Model', {placeholder: 'openai/gpt-4o-mini', id});
+  main.lastChild.setAttribute('list', 'names');
+  const box = make('div', {className: 'model'}, make('div', {className: 'line'}, main, make('button', {type: 'button', className: 'btn', textContent: 'Remove', onclick() { box.remove(); if (!$('models').children.length) addModel(); }})),
+    make('details', {}, make('summary', {textContent: 'Label, server address and price'}), make('div', {className: 'more'},
+      field('name', 'Label in the report', {}), field('api_base', 'Server address, for your own server', {placeholder: 'http://localhost:8000/v1'}),
+      field('input', 'USD per million input tokens', {inputMode: 'decimal'}), field('output', 'USD per million output tokens', {inputMode: 'decimal'}))));
+  $('models').append(box);
+  return main.lastChild;
+}
+$('add').onclick = () => addModel().focus();
+addModel(); addModel();
+
+$('form').onsubmit = async e => {
+  e.preventDefault();
+  $('error').textContent = ''; $('save').disabled = true;
+  const models = [...document.querySelectorAll('.model')].map(m => Object.fromEntries([...m.querySelectorAll('input')].map(i => [i.name, i.value.trim()]))).filter(m => Object.values(m).some(Boolean));
+  try {
+    const saved = await post('/create', {name: $('name').value, csv, prompt: $('prompt').value, score: document.querySelector('[name=score]:checked').value,
+      answers: Object.fromEntries(columns.filter(c => kinds[c]).map(c => [c, kinds[c]])), models});
+    location.href = '/benchmark?b=' + encodeURIComponent(saved.b);
+  } catch (err) { $('error').textContent = err.message; $('save').disabled = false; }
+};
+}
+</script>
+</body></html>

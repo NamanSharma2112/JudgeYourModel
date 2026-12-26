@@ -24,6 +24,7 @@ a.card:hover{transform:translateY(-3px)}
 <body><main>
 <h1>{{ "Your benchmarks" if cards else "Nothing to show here" }}</h1>
 <p>{{ error if error else "From " ~ root }}</p>
+{% if can_create %}<a class="btn main" href="/new" style="margin-top:20px">New benchmark</a>{% endif %}
 {% if cards %}
 <ul>{% for c in cards %}
 <li>{% if c.error %}<div class="card"><h2>{{ c.name }}</h2><p>{{ c.error }}</p><p class="file">{{ c.file }}</p></div>
@@ -33,6 +34,6 @@ a.card:hover{transform:translateY(-3px)}
 <p class="file">{{ c.file }}</p></a>{% endif %}</li>
 {% endfor %}</ul>
 {% else %}
-<div class="none"><p>{% if error %}Fix that, then reload.{% else %}A benchmark is a YAML file with data, prompt and models. Add one to this folder, then reload. The README has an example to copy.{% endif %}</p></div>
+<div class="none"><p>{% if error %}Fix that, then reload.{% else %}A benchmark is a YAML file with data, prompt and models. {{ "Create one here, or add one to this folder and reload." if can_create else "This file isn't one." }}{% endif %}</p></div>
 {% endif %}
 </main></body></html>

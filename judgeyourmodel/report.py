@@ -78,9 +78,10 @@ def _failures(cfg: Config, examples: list[Example], answers: dict, scores: dict,
 
 
 def render_report(cfg: Config, examples: list[Example], answers: dict[str, dict[str, Answer]],
-                  image: Callable[[Example], str], live: str | None = None) -> str:
+                  image: Callable[[Example], str], live: str | None = None,
+                  missing: list[str] | None = None) -> str:
     """`live` is the benchmark's name in `jym ui`, which adds the run controls."""
-    shared = {"cfg": cfg, "n": len(examples), "live": live,
+    shared = {"cfg": cfg, "n": len(examples), "live": live, "missing": missing or [],
               "panel": panel_data(cfg, examples, answers),
               "sent_to": sorted({m.destination for m in cfg.models if m.destination}),
               "conflicts": label_conflicts(examples),

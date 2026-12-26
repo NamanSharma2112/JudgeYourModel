@@ -54,9 +54,12 @@ This writes `report.html` beside the config. Try `--limit 3` first to check the 
 jym ui path/to/folder
 ```
 
-This lists every benchmark file in the folder. Open one to run it, watch answers arrive, stop it, and
-read the report. It listens on 127.0.0.1 only, so other machines can't connect. You still write the
-YAML file yourself.
+This lists every benchmark in the folder. Open one to run it, watch answers arrive, stop it, and read
+the report. It listens on 127.0.0.1 only, so other machines can't connect.
+
+**New benchmark** builds one from a CSV: mark the answer columns, write the prompt and pick models. It
+saves a new folder with `examples.csv` and `benchmark.yaml`, which you can edit by hand afterwards.
+Folders of files, custom scoring and model parameters need the YAML file.
 
 ## Your data
 
@@ -151,7 +154,7 @@ pytest
 
 ## Next
 
-- Create and edit benchmarks in the browser
+- Edit benchmarks in the browser
 - Try it on private datasets from other teams
 - PDF input without converting first
 - Repeat runs, to show how much each model's answers vary

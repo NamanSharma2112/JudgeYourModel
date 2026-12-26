@@ -59,7 +59,7 @@ details h4{font-size:14px;margin:12px 0 4px}
 </head>
 <body>
 {% set mark %}<svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path fill="var(--c0)" d="M2 14l5-3 5 3v7l-5 3-5-3z"/><path fill="var(--c1)" d="M8 7l5-3 5 3v14l-5 3-5-3z"/><path fill="var(--c2)" d="M14 16l5-3 5 3v5l-5 3-5-3z"/></svg>{% endset %}
-<header>{% if live %}<a href="/">{{ mark }} JudgeYourModel</a>{% else %}<b>{{ mark }} JudgeYourModel</b>{% endif %}</header>
+<header>{% if live %}<a href="/">{{ mark }} JudgeYourModel <span style="margin-left:auto;font-weight:500">All benchmarks</span></a>{% else %}<b>{{ mark }} JudgeYourModel</b>{% endif %}</header>
 <main>
 <p class="soft">{{ cfg.name }} · {{ n }} example{{ "s" if n != 1 }}{% if ranked and not live %} · {{ date }}{% endif %}</p>
 {% if ranked %}
@@ -70,6 +70,7 @@ details h4{font-size:14px;margin:12px 0 4px}
 <p class="lead">{{ cfg.models|length }} model{{ "s" if cfg.models|length != 1 }} will each answer {{ n }} example{{ "s" if n != 1 }}. {{ "Examples are sent to " ~ sent_to|join(", ") ~ "." if sent_to else "Everything stays on this machine." }}</p>
 {% endif %}
 <section id="scan" aria-label="Every answer"></section>
+{% if missing %}<p class="warn"><b>Set {{ missing|join(" and ") }} first.</b> Stop jym in your terminal, set {{ "it" if missing|length == 1 else "them" }} there, and start jym again. Without {{ "it" if missing|length == 1 else "them" }}, those models' calls will fail.</p>{% endif %}
 {% for ids in conflicts %}
 <p class="warn"><b>Check your labels:</b> examples {{ ids|join(", ") }} have the same input but different expected answers, so no model can get them all right.</p>
 {% endfor %}

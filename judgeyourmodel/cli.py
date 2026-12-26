@@ -28,11 +28,12 @@ def _benchmark(path: Path, out: Path | None, limit: int | None, refresh: bool,
     # Imported late: LiteLLM takes a couple of seconds, and --help shouldn't.
     from .report import money, percent, seconds, write_report
     from .runner import run
-    from .scoring import make_scorer
+    from .scoring import check_labels, make_scorer
     from .store import Store
     from .summary import summarise, verdict
 
     scorer = make_scorer(cfg)
+    check_labels(cfg, examples)
     if not cached_only:
         _announce(cfg, len(examples))
     for ids in label_conflicts(examples):

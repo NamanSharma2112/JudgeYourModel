@@ -11,12 +11,14 @@ import yaml
 
 from . import UserError
 from .config import load_config
+from .create import create, missing_keys, model_names, preview
 from .data import load_examples
 from .report import page, render_report
 from .runner import run
-from .scoring import make_scorer
+from .scoring import check_labels, make_scorer
 from .store import Store
 
+MAX_BODY = 60_000_000  # a 20 MB CSV, escaped as JSON
 SKIP = {"node_modules", "venv", "__pycache__"}
 
 
@@ -49,6 +51,7 @@ class Job:
         self.cfg = load_config(path)
         self.examples = load_examples(self.cfg)
         self.scorer = make_scorer(self.cfg)
+        check_labels(self.cfg, self.examples)
         self.refresh = refresh
         self.position = {e.id: i for i, e in enumerate(self.examples)}
         self.cells = {m.name: [None] * len(self.examples) for m in self.cfg.models}
@@ -112,6 +115,7 @@ class App:
             finally:
                 store.close()
         return render_report(cfg, examples, answers, live=name,
+                             missing=missing_keys(cfg),
                              image=lambda e: f"/image?b={quote(name)}&id={quote(e.id)}")
 
     def home_page(self, found: dict[str, Path]) -> str:
@@ -123,7 +127,7 @@ class App:
                               "count": len(load_examples(cfg)), "score": cfg.score, "error": ""})
             except UserError as e:
                 cards.append({"file": name, "name": path.stem, "error": str(e)})
-        return page("home.html.j2", cards=cards, root=str(self.root))
+        return page("home.html.j2", cards=cards, root=str(self.root), can_create=self.root.is_dir())
 
 
 def make_server(root: Path, port: int) -> ThreadingHTTPServer:
@@ -144,6 +148,22 @@ def make_server(root: Path, port: int) -> ThreadingHTTPServer:
         def _json(self, value, status=200) -> None:
             self._send(json.dumps(value), "application/json", status)
 
+        def _form(self) -> dict:
+            try:
+                size = int(self.headers.get("Content-Length", ""))
+            except ValueError:
+                size = -1
+            if not 0 <= size <= MAX_BODY:
+                self.close_connection = True
+                raise UserError("that is too large. Use a smaller sample.")
+            try:
+                form = json.loads(self.rfile.read(size))
+            except ValueError:
+                form = None
+            if not isinstance(form, dict):
+                raise UserError("the form could not be read.")
+            return form
+
         def _handle(self, post: bool) -> None:
             # Other websites must not read results or start paid runs: refuse foreign host
             # names (DNS rebinding) and POSTs without a header that forms can't send.
@@ -162,13 +182,21 @@ def make_server(root: Path, port: int) -> ThreadingHTTPServer:
                 if job:
                     job.stop = True
                 return self._json({})
+            if post and url.path == "/columns":
+                return self._json(preview(str(self._form().get("csv", ""))))
+            if url.path in ("/new", "/create") and not app.root.is_dir():
+                raise UserError("jym ui was opened on one file. Open it on a folder to add more.")
+            if post and url.path == "/create":
+                return self._json({"b": create(app.root, self._form())})
+            if url.path == "/new" and not post:
+                return self._send(page("new.html.j2", root=str(app.root), models=model_names()))
             found = find_benchmarks(app.root)
             if url.path == "/" and not post:
-                if len(found) == 1:
+                if app.root.is_file() and found:
                     return self._send(app.benchmark_page(*next(iter(found.items()))))
                 return self._send(app.home_page(found))
             if name not in found:
-                return self._send(page("home.html.j2", cards=[], root=str(app.root)), status=404)
+                return self._send(page("home.html.j2", cards=[], root=str(app.root), can_create=app.root.is_dir()), status=404)
             if post and url.path == "/run":
                 app.start(name, found[name], query.get("refresh") == "1")
                 return self._json({})
@@ -188,7 +216,7 @@ def make_server(root: Path, port: int) -> ThreadingHTTPServer:
                 if post:
                     self._json({"error": str(e)}, 400)
                 else:
-                    self._send(page("home.html.j2", cards=[], root=str(app.root), error=str(e)),
+                    self._send(page("home.html.j2", cards=[], root=str(app.root), can_create=app.root.is_dir(), error=str(e)),
                                status=400)
             except (BrokenPipeError, ConnectionResetError):
                 pass  # the browser navigated away

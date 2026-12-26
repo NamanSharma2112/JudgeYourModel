@@ -70,6 +70,16 @@ def field_matches(kind: str, expected: str, got: str) -> bool:
     return want == parse(got)
 
 
+def check_labels(cfg: Config, examples: list[Example]) -> None:
+    """Find expected values that can't be compared, before any model is called."""
+    for e in examples:
+        for name, kind in cfg.fields.items():
+            try:
+                field_matches(kind, e.expected[name], e.expected[name])
+            except UserError as error:
+                raise UserError(f"example {e.id}, {name}: {error}") from None
+
+
 def find_json(text: str) -> dict | None:
     """The first JSON object in the text, so fences and chatter around it are fine."""
     decoder = json.JSONDecoder(parse_float=str, parse_int=str)
