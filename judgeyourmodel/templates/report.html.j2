@@ -6,28 +6,27 @@
 <title>{{ cfg.name }}: model benchmark</title>
 <meta name="claude:search" content="A model benchmark report for {{ cfg.name }}. It compares accuracy, latency and cost for {{ ranked|length }} models on {{ n }} examples, and shows the failed examples side by side.">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#191919);--ink:light-dark(#191919,#efefef);--soft:light-dark(#5f5f5f,#a3a3a3);
---line:light-dark(#e2e2e2,#363636);--panel:light-dark(#f4f6f8,#222427);--bar:light-dark(#257de0,#338ced);
---badbg:light-dark(#fde9e7,#46211f);--bad:light-dark(#a8201a,#ffb0a8)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
+{{ ui_css|safe }}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:1160px;margin:auto;padding:40px 20px 80px}
-h1{font-size:clamp(28px,4vw,42px);line-height:1.1;letter-spacing:-.02em;margin:6px 0 12px;max-width:24ch;text-wrap:balance}
+header{border-bottom:1px solid var(--line)}header a,header b{display:flex;gap:10px;align-items:center;max-width:1200px;margin:auto;padding:14px 20px;color:inherit;text-decoration:none;font-weight:700}
+main{max-width:1200px;margin:auto;padding:36px 20px 80px}
+h1{font-size:clamp(28px,4vw,42px);line-height:1.1;letter-spacing:-.02em;margin:6px 0 12px;max-width:30ch;text-wrap:balance}
 h2{font-size:24px;letter-spacing:-.01em;margin:56px 0 6px}
 p{margin:0 0 12px;max-width:70ch}.soft{color:var(--soft)}small,.small{font-size:14px}
 .lead{font-size:18px}
 .row{display:grid;grid-template-columns:1.1fr 1.5fr 1fr 1fr;gap:28px;padding:18px 0;border-top:1px solid var(--line);align-items:start}
-.row.head{border:0;padding:36px 0 8px;font-size:14px;color:var(--soft)}
+.row.head{border:0;padding:16px 0 8px;font-size:14px;color:var(--soft)}
 .name{font-weight:600;overflow-wrap:anywhere}.name small{display:block;font-weight:400;color:var(--soft)}
 .big{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
 .tag{font-size:13px;font-weight:600;margin-left:6px}
-.track{position:relative;height:14px;margin:6px 0;border-bottom:0;background:var(--panel)}
-.fill{height:100%;background:var(--bar);border-radius:0 4px 4px 0}
+.track{position:relative;height:14px;margin:6px 0;background:var(--panel)}
+.fill{height:100%;background:var(--h);border-radius:0 4px 4px 0}
 .range{position:absolute;top:50%;height:2px;margin-top:-1px;background:var(--ink)}
 .range::before,.range::after{content:"";position:absolute;top:-4px;width:2px;height:10px;background:var(--ink)}
 .range::after{right:0}
-.label{display:none}
+.label{display:none}.scan{margin-top:28px}
+.dot{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:8px;background:var(--h)}
+.case:target,.case.hit{background:linear-gradient(var(--panel),var(--panel)) 0/100% 64px no-repeat}
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:15px}
 th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:top}
@@ -36,7 +35,7 @@ th{font-weight:600}thead th{font-size:14px;color:var(--soft);font-weight:500}
 .filters{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
 .filters label{border:1px solid var(--line);border-radius:6px;padding:9px 14px;cursor:pointer;font-size:15px}
 .filters label:has(:checked){background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.filters label:has(:focus-visible){outline:3px solid var(--bar);outline-offset:2px}
+.filters label:has(:focus-visible){outline:3px solid var(--c0);outline-offset:2px}
 .filters input{position:absolute;opacity:0}
 .case{border-top:1px solid var(--line);padding:24px 0}
 .case h3{font-size:17px;margin:0 0 10px}.case h3 span{font-weight:400;color:var(--soft)}
@@ -58,16 +57,30 @@ details h4{font-size:14px;margin:12px 0 4px}
 .pair{grid-template-columns:minmax(0,1fr)}.case td{min-width:190px}}
 </style>
 </head>
-<body><main>
-<p class="soft">{{ cfg.name }} · {{ n }} example{{ "s" if n != 1 }} · {{ date }}</p>
+<body>
+{% set mark %}<svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path fill="var(--c0)" d="M2 14l5-3 5 3v7l-5 3-5-3z"/><path fill="var(--c1)" d="M8 7l5-3 5 3v14l-5 3-5-3z"/><path fill="var(--c2)" d="M14 16l5-3 5 3v5l-5 3-5-3z"/></svg>{% endset %}
+<header>{% if live %}<a href="/">{{ mark }} JudgeYourModel</a>{% else %}<b>{{ mark }} JudgeYourModel</b>{% endif %}</header>
+<main>
+<p class="soft">{{ cfg.name }} · {{ n }} example{{ "s" if n != 1 }}{% if ranked and not live %} · {{ date }}{% endif %}</p>
+{% if ranked %}
 <h1>{{ headline }}</h1>
 <p class="lead">{{ support }}</p>
+{% else %}
+<h1>{{ cfg.name }} is ready to run</h1>
+<p class="lead">{{ cfg.models|length }} model{{ "s" if cfg.models|length != 1 }} will each answer {{ n }} example{{ "s" if n != 1 }}. {{ "Examples are sent to " ~ sent_to|join(", ") ~ "." if sent_to else "Everything stays on this machine." }}</p>
+{% endif %}
+<section id="scan" aria-label="Every answer"></section>
+{% for ids in conflicts %}
+<p class="warn"><b>Check your labels:</b> examples {{ ids|join(", ") }} have the same input but different expected answers, so no model can get them all right.</p>
+{% endfor %}
 
+{% if ranked %}
+<h2>Accuracy, speed and cost</h2>
 <section class="board" aria-label="Results per model">
 <div class="row head"><div>Model</div><div>Accuracy, with 95% range</div><div>Median latency</div><div>API cost per 1,000 examples</div></div>
 {% for s in ranked %}
-<div class="row">
-  <div class="name">{{ s.model.name }}
+<div class="row" style="--h:var(--c{{ hue[s.model.name] }},var(--soft))">
+  <div class="name"><i class="dot"></i>{{ s.model.name }}
     <small>{{ "Sent to " ~ s.model.destination if s.model.destination else "Ran on this machine" }}</small></div>
   <div class="acc"><span class="label">Accuracy, with 95% range</span>
     <span class="big">{{ s.accuracy|percent }}</span> <span class="soft small">{{ s.passed }} of {{ s.n }} right</span>
@@ -91,9 +104,6 @@ details h4{font-size:14px;margin:12px 0 4px}
 <p class="warn"><b>{{ s.model.name }}:</b>
 {% if s.errors %}{{ s.errors }} call{{ "s" if s.errors != 1 }} failed or timed out. Each counts as wrong and is left out of latency and cost.{% endif %}
 {% if s.truncated %}{{ s.truncated }} answer{{ "s were" if s.truncated != 1 else " was" }} cut off at the token limit. Raise max_tokens if that caused misses.{% endif %}</p>
-{% endfor %}
-{% for ids in conflicts %}
-<p class="warn"><b>Check your labels:</b> examples {{ ids|join(", ") }} have the same input but different expected answers, so no model can get them all right.</p>
 {% endfor %}
 
 {% if cfg.fields %}
@@ -119,7 +129,7 @@ details h4{font-size:14px;margin:12px 0 4px}
 </div>
 <p id="none" class="soft" hidden>No failures here.</p>
 {% for c in failures %}
-<article class="case" data-missed="{{ c.missed|join(' ') }}">
+<article class="case" id="case-{{ c.index }}" data-missed="{{ c.missed|join(' ') }}">
 <h3>Example {{ c.example.id }} <span>missed by {{ "every model" if c.missed|length == cfg.models|length and cfg.models|length > 1 else c.missed|length ~ " of " ~ cfg.models|length }}</span></h3>
 <div class="pair{{ '' if c.image or c.inputs.values()|join|length > 240 else ' short' }}">
 <div class="input" tabindex="0" aria-label="Input">
@@ -148,25 +158,115 @@ details h4{font-size:14px;margin:12px 0 4px}
 
 <h2>How this was measured</h2>
 <p>Scored by {{ {"exact": "exact match, ignoring surrounding whitespace", "field": "comparing each field", "custom": "a custom function (" ~ (cfg.function or "") ~ ")"}[cfg.score] }}. Each model answered each example once, so repeat runs can differ. Calls ran {{ "one at a time" if cfg.concurrency == 1 else cfg.concurrency ~ " at a time" }}, and latency is what this machine saw.</p>
+{% endif %}
 <details><summary>Prompt and model settings</summary><pre>{{ cfg.prompt }}</pre>
 {% for m in cfg.models %}<h4>{{ m.name }}</h4><pre>{{ m.model }}{{ " at " ~ m.api_base if m.api_base }}
 {% for k, v in m.params.items() %}{{ k }}: {{ v }}
 {% endfor %}</pre>{% endfor %}</details>
 </main>
 <script>
+{{ panel_js|safe }}
 {
-  const cases = [...document.querySelectorAll('.case')];
-  for (const input of document.querySelectorAll('[name=show]')) input.addEventListener('change', () => {
-    const total = {{ cfg.models|length }};
+  const data = {{ panel|tojson }}, live = {{ live|tojson }}, sentTo = {{ sent_to|tojson }};
+  const cases = [...document.querySelectorAll('.case')], total = data.models.length, n = data.examples.length;
+  const complete = data.models.every(m => m.cells.every(Boolean));
+  const calls = total * n;
+
+  const filters = [...document.querySelectorAll('[name=show]')];
+  function filter(value) {
     let shown = 0;
     for (const c of cases) {
       const missed = c.dataset.missed.split(' ');
-      const show = input.value === 'any' || (input.value === 'all' ? missed.length === total : missed.includes(input.value));
+      const show = value === 'any' || (value === 'all' ? missed.length === total : missed.includes(value));
       c.hidden = !show;
       shown += show;
     }
+    for (const f of filters) f.checked = f.value === value;
     document.getElementById('none').hidden = shown > 0;
-  });
+  }
+  for (const f of filters) f.addEventListener('change', () => filter(f.value));
+  const go = el => el && el.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+
+  const scan = scanPanel(document.getElementById('scan'), data, {onPick(k) {
+    const target = document.getElementById('case-' + k);
+    if (!target) return;
+    filter('any');
+    cases.forEach(c => c.classList.toggle('hit', c === target));
+    go(target);
+  }});
+
+  function insight() {
+    if (!complete) return;
+    const every = cases.filter(c => c.dataset.missed.split(' ').length === total).length;
+    if (every && total > 1) scan.foot(`${every} example${every === 1 ? ' was' : 's were'} missed by every model. Check the expected answer${every === 1 ? '' : 's'} first.`,
+      scan.button('Review ' + (every === 1 ? 'it' : 'them'), () => { filter('all'); go(document.querySelector('.filters')); }));
+    else if (cases.length) scan.foot(`${cases.length} of ${n} examples were missed by at least one model.`,
+      scan.button('See failures', () => go(document.querySelector('.filters'))));
+    else scan.foot('Every model got every example right.');
+  }
+
+  if (!live) {
+    scan.action(scan.button('Replay', scan.replay));
+    insight();
+  } else {
+    const post = path => fetch(`${path}${path.includes('?') ? '&' : '?'}b=${encodeURIComponent(live)}`, {method: 'POST', headers: {'X-JYM': '1'}});
+    const where = sentTo.length ? `Examples are sent to ${sentTo.join(', ')}.` : 'Everything stays on this machine.';
+    const saved = data.models.reduce((sum, m) => sum + m.cells.filter(Boolean).length, 0);
+    let failed = '';
+
+    async function run(refresh) {
+      const reply = await post(refresh ? '/run?refresh=1' : '/run').catch(() => null);
+      if (!reply || !reply.ok) return scan.foot(reply ? 'Could not start: ' + (await reply.json()).error : 'Could not reach jym. Is it still running?', scan.button('Try again', () => run(refresh)));
+      if (refresh) scan.clear();
+      follow();
+    }
+    async function follow() {
+      const stop = scan.button('Stop', () => { stop.disabled = true; stop.textContent = 'Stopping after this answer'; post('/stop'); });
+      scan.action(stop);
+      const title = document.querySelector('h1'), before = title.textContent;
+      title.textContent = {{ (cfg.name ~ ' is running')|tojson }};
+      let missed = 0;
+      for (;;) {
+        const p = await fetch('/progress?b=' + encodeURIComponent(live)).then(r => r.json()).catch(() => null);
+        if (!p) {
+          if (++missed > 4) { scan.action(); return scan.foot('Lost contact with jym. Is it still running?', scan.button('Reload', () => location.reload())); }
+        } else {
+          missed = 0;
+          if (p.models) {
+            scan.update(p.models);
+            const done = p.models.reduce((sum, m) => sum + m.cells.filter(Boolean).length, 0);
+            scan.foot(`${done} of ${calls} answers in. ${where}`);
+          }
+          const now = document.createElement('span');
+          now.textContent = p.now ? 'Latest answer: ' + p.now : 'Asking the first model';
+          scan.status(now.innerHTML);
+          if (!p.running) {
+            if (!p.error) return location.reload();
+            failed = p.error; title.textContent = before; scan.status(''); return ready();
+          }
+        }
+        await new Promise(r => setTimeout(r, 400));
+      }
+    }
+    function ready() {
+      if (complete && !failed) {
+        scan.action(scan.button('Run again', () => {
+          scan.foot(`Ask every model again? That is ${calls} calls. ${where}`,
+            scan.button('Run ' + calls + ' calls', () => run(true)), scan.button('Cancel', insight));
+        }));
+        return insight();
+      }
+      scan.action();
+      const left = calls - saved;
+      scan.foot(failed || `${left} call${left === 1 ? '' : 's'} to make${saved ? `, ${saved} already saved` : ''}. ${where}`,
+        scan.button(failed ? 'Run again' : 'Run benchmark', () => { failed = ''; run(false); }));
+    }
+    fetch('/progress?b=' + encodeURIComponent(live)).then(r => r.json()).then(p => {
+      if (p.running) return follow();
+      if (p.error) failed = p.error;
+      ready();
+    });
+  }
 }
 </script>
 </body></html>

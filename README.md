@@ -3,6 +3,8 @@
 `jym` runs your own examples through several models and shows which is most accurate, fastest and
 cheapest for your task. You get one HTML report, including every failed example side by side.
 
+`jym ui` does the same in your browser. The homepage is [docs/index.html](docs/index.html).
+
 Open [docs/sample-report.html](docs/sample-report.html) in a browser to see a real one, or
 [docs/sample-report-banking.html](docs/sample-report-banking.html) for a classification task.
 
@@ -45,6 +47,16 @@ jym run benchmark.yaml
 ```
 
 This writes `report.html` beside the config. Try `--limit 3` first to check the prompt cheaply.
+
+## In the browser
+
+```bash
+jym ui path/to/folder
+```
+
+This lists every benchmark file in the folder. Open one to run it, watch answers arrive, stop it, and
+read the report. It listens on 127.0.0.1 only, so other machines can't connect. You still write the
+YAML file yourself.
 
 ## Your data
 
@@ -134,8 +146,12 @@ pip install -e '.[dev]'
 pytest
 ```
 
+`docs/` is the homepage, ready for any static host such as GitHub Pages. After changing
+`judgeyourmodel/static` or a sample report, run `python scripts/build_docs.py`.
+
 ## Next
 
+- Create and edit benchmarks in the browser
 - Try it on private datasets from other teams
 - PDF input without converting first
 - Repeat runs, to show how much each model's answers vary

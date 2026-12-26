@@ -64,9 +64,12 @@ def call_model(model: Model, messages: list[dict], timeout: float) -> Answer:
 
 
 def run(cfg: Config, examples: list[Example], store: Store, *, refresh: bool = False,
-        cached_only: bool = False, on_answer: Callable[[Model, Example, Answer, bool], None]
+        cached_only: bool = False, partial: bool = False, on_answer: Callable[[Model, Example, Answer, bool], None]
         = lambda *_: None) -> dict[str, dict[str, Answer]]:
-    """Return answers[model name][example id]. Models run one after another."""
+    """Return answers[model name][example id]. Models run one after another.
+
+    cached_only calls no models. It needs every answer to be saved, unless partial is set.
+    """
     prompts = {e.id: build_messages(cfg.prompt, e) for e in examples}
     if not cached_only:
         for model in cfg.models:
@@ -83,7 +86,9 @@ def run(cfg: Config, examples: list[Example], store: Store, *, refresh: bool = F
                 on_answer(model, e, hit, True)
             else:
                 todo.append((e, key))
-        if cached_only and todo:
+        if cached_only:
+            if not todo or partial:
+                continue
             raise UserError(f"{model.name} has no saved answer for {len(todo)} of "
                             f"{len(examples)} examples. Use 'jym run' first.")
         pool = ThreadPoolExecutor(cfg.concurrency)

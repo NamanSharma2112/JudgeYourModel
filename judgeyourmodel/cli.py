@@ -60,7 +60,7 @@ def _benchmark(path: Path, out: Path | None, limit: int | None, refresh: bool,
     summaries = [summarise(cfg, m, [answers[m.name][e.id] for e in examples], scores[m.name])
                  for m in cfg.models]
     out = (out or cfg.path.parent / "report.html").resolve()
-    write_report(cfg, examples, answers, scores, summaries, out)
+    write_report(cfg, examples, answers, out)
 
     width = max(len(s.model.name) for s in summaries)
     typer.echo(f"\n{'':{width}}  {'right':>9}  {'95% range':>10}  {'median':>7}  {'$/1,000':>8}  errors")
@@ -93,6 +93,28 @@ def report(config: Path = ConfigArg, out: Path = OutOption,
            limit: int = typer.Option(None, min=1, help="Only use the first N examples.")):
     """Re-score saved answers and rewrite the report. Calls no models."""
     _guard(config, out, limit, False, True)
+
+
+@app.command()
+def ui(path: Path = typer.Argument(Path("."), exists=True, help="A config, or a folder of them."),
+       port: int = typer.Option(8484, help="Port on this machine."),
+       open_browser: bool = typer.Option(True, "--open/--no-open", help="Open the browser.")):
+    """Run benchmarks and read reports in your browser. Only this machine can connect."""
+    from .server import make_server
+
+    try:
+        server = make_server(path, port)
+    except OSError as e:
+        typer.secho(f"Error: can't use port {port}: {e.strerror}. Try --port.", fg="red", err=True)
+        raise typer.Exit(1) from None
+    url = f"http://127.0.0.1:{server.server_port}"
+    typer.echo(f"JudgeYourModel is at {url}. Press Ctrl+C to stop.")
+    if open_browser:
+        typer.launch(url)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
 
 
 if __name__ == "__main__":

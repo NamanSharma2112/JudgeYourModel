@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JudgeYourModel</title>
+<style>
+{{ ui_css|safe }}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1200px;margin:auto;padding:48px 20px 80px}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.1;letter-spacing:-.02em;margin:0 0 8px}
+p{margin:0;color:var(--soft);overflow-wrap:anywhere}
+ul{list-style:none;padding:0;margin:32px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:16px}
+.card{display:flex;flex-direction:column;height:100%;background:#17181a;color:#f4f4f4;border-radius:18px;padding:24px;text-decoration:none;border:1px solid #303236;transition:transform .2s}
+a.card:hover{transform:translateY(-3px)}
+.card h2{font-size:21px;margin:0 0 4px}.card p{color:#a0a3a8;font-size:15px}
+.lanes{display:grid;gap:6px;margin:22px 0 0;font-size:15px}
+.lanes div{display:flex;gap:10px;align-items:center}
+.lanes i{width:12px;height:12px;border-radius:3px}
+.card .file{margin-top:auto;padding-top:22px;font:13px ui-monospace,Menlo,monospace}
+.none{background:var(--panel);border-radius:18px;padding:28px;margin-top:32px}
+</style>
+</head>
+<body><main>
+<h1>{{ "Your benchmarks" if cards else "Nothing to show here" }}</h1>
+<p>{{ error if error else "From " ~ root }}</p>
+{% if cards %}
+<ul>{% for c in cards %}
+<li>{% if c.error %}<div class="card"><h2>{{ c.name }}</h2><p>{{ c.error }}</p><p class="file">{{ c.file }}</p></div>
+{% else %}<a class="card" href="/benchmark?b={{ c.file|urlencode }}"><h2>{{ c.name }}</h2>
+<p>{{ c.count }} example{{ "s" if c.count != 1 }}, scored by {{ {"exact": "exact match", "field": "field", "custom": "custom function"}[c.score] }}</p>
+<div class="lanes">{% for m in c.models %}<div><i style="background:{{ ["#3d98ff","#ff7a33","#12cfa8","#f7b718","#ff6fa8","#38c94c","#a795ff","#ff6464"][loop.index0] or "#b9bcc1" }}"></i>{{ m }}</div>{% endfor %}</div>
+<p class="file">{{ c.file }}</p></a>{% endif %}</li>
+{% endfor %}</ul>
+{% else %}
+<div class="none"><p>{% if error %}Fix that, then reload.{% else %}A benchmark is a YAML file with data, prompt and models. Add one to this folder, then reload. The README has an example to copy.{% endif %}</p></div>
+{% endif %}
+</main></body></html>
