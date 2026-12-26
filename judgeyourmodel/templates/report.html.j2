@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ cfg.name }}: model benchmark</title>
+<meta name="claude:search" content="A model benchmark report for {{ cfg.name }}. It compares accuracy, latency and cost for {{ ranked|length }} models on {{ n }} examples, and shows the failed examples side by side.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#191919);--ink:light-dark(#191919,#efefef);--soft:light-dark(#5f5f5f,#a3a3a3);
+--line:light-dark(#e2e2e2,#363636);--panel:light-dark(#f4f6f8,#222427);--bar:light-dark(#257de0,#338ced);
+--badbg:light-dark(#fde9e7,#46211f);--bad:light-dark(#a8201a,#ffb0a8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1160px;margin:auto;padding:40px 20px 80px}
+h1{font-size:clamp(28px,4vw,42px);line-height:1.1;letter-spacing:-.02em;margin:6px 0 12px;max-width:24ch;text-wrap:balance}
+h2{font-size:24px;letter-spacing:-.01em;margin:56px 0 6px}
+p{margin:0 0 12px;max-width:70ch}.soft{color:var(--soft)}small,.small{font-size:14px}
+.lead{font-size:18px}
+.row{display:grid;grid-template-columns:1.1fr 1.5fr 1fr 1fr;gap:28px;padding:18px 0;border-top:1px solid var(--line);align-items:start}
+.row.head{border:0;padding:36px 0 8px;font-size:14px;color:var(--soft)}
+.name{font-weight:600;overflow-wrap:anywhere}.name small{display:block;font-weight:400;color:var(--soft)}
+.big{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
+.tag{font-size:13px;font-weight:600;margin-left:6px}
+.track{position:relative;height:14px;margin:6px 0;border-bottom:0;background:var(--panel)}
+.fill{height:100%;background:var(--bar);border-radius:0 4px 4px 0}
+.range{position:absolute;top:50%;height:2px;margin-top:-1px;background:var(--ink)}
+.range::before,.range::after{content:"";position:absolute;top:-4px;width:2px;height:10px;background:var(--ink)}
+.range::after{right:0}
+.label{display:none}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600}thead th{font-size:14px;color:var(--soft);font-weight:500}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+.filters label{border:1px solid var(--line);border-radius:6px;padding:9px 14px;cursor:pointer;font-size:15px}
+.filters label:has(:checked){background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.filters label:has(:focus-visible){outline:3px solid var(--bar);outline-offset:2px}
+.filters input{position:absolute;opacity:0}
+.case{border-top:1px solid var(--line);padding:24px 0}
+.case h3{font-size:17px;margin:0 0 10px}.case h3 span{font-weight:400;color:var(--soft)}
+.pair{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:24px;align-items:start}
+.pair.short{grid-template-columns:minmax(0,1fr)}
+pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace}
+.input{background:var(--panel);padding:14px;border-radius:6px;max-height:420px;overflow:auto}
+.input img{max-width:100%}
+.case td{overflow-wrap:anywhere;min-width:190px}
+td.bad{background:var(--badbg);color:var(--bad)}
+td.bad::before{content:"✗ ";font-weight:700}
+summary{cursor:pointer;font-size:14px;color:var(--soft);padding:10px 0}
+details h4{font-size:14px;margin:12px 0 4px}
+.warn{background:var(--panel);padding:14px 16px;border-radius:6px;margin-top:20px;max-width:none}
+[hidden]{display:none!important}
+@media(max-width:760px){
+.row{grid-template-columns:1fr 1fr;gap:12px 20px}.row.head{display:none}.row:not(.head)>.name,.row>.acc{grid-column:1/-1}
+.label{display:block;font-size:14px;color:var(--soft)}.board{margin-top:28px}
+.pair{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body><main>
+<p class="soft">{{ cfg.name }} · {{ n }} example{{ "s" if n != 1 }} · {{ date }}</p>
+<h1>{{ headline }}</h1>
+<p class="lead">{{ support }}</p>
+
+<section class="board" aria-label="Results per model">
+<div class="row head"><div>Model</div><div>Accuracy, with 95% range</div><div>Median latency</div><div>API cost per 1,000 examples</div></div>
+{% for s in ranked %}
+<div class="row">
+  <div class="name">{{ s.model.name }}
+    <small>{{ "Sent to " ~ s.model.destination if s.model.destination else "Ran on this machine" }}</small></div>
+  <div class="acc"><span class="label">Accuracy, with 95% range</span>
+    <span class="big">{{ s.accuracy|percent }}</span> <span class="soft small">{{ s.passed }} of {{ s.n }} right</span>
+    <div class="track" title="{{ s.accuracy|percent }}; the true rate is probably between {{ s.low|percent }} and {{ s.high|percent }}">
+      <div class="fill" style="width:{{ (100 * s.accuracy)|round(2) }}%"></div>
+      <div class="range" style="left:{{ (100 * s.low)|round(2) }}%;width:{{ (100 * (s.high - s.low))|round(2) }}%"></div></div>
+    <span class="soft small">{{ s.low|percent }} to {{ s.high|percent }}</span></div>
+  <div><span class="label">Median latency</span>
+    <span class="big">{{ s.latency|seconds }}</span>{% if ranked|length > 1 and s.latency is not none and s.latency == min_latency %}<span class="tag">Fastest</span>{% endif %}
+    <div class="track" title="Median {{ s.latency|seconds }}, 95th percentile {{ s.latency_p95|seconds }}"><div class="fill" style="width:{{ (100 * (s.latency or 0) / max_latency)|round(2) if max_latency else 0 }}%"></div></div>
+    <span class="soft small">95th percentile {{ s.latency_p95|seconds }}</span></div>
+  <div><span class="label">API cost per 1,000 examples</span>
+    <span class="big">{{ s.cost_per_1k|money }}</span>{% if max_cost > min_cost and s.cost_per_1k == min_cost %}<span class="tag">Cheapest</span>{% endif %}
+    {% if max_cost %}<div class="track" title="{{ s.cost_per_1k|money }} per 1,000 examples"><div class="fill" style="width:{{ (100 * (s.cost_per_1k or 0) / max_cost)|round(2) }}%"></div></div>{% endif %}
+    <div class="soft small">{% if s.cost_per_1k is none %}No price known. Set one in the config{% elif s.model.price %}Price set in the config{% elif s.model.destination is none %}Runs locally; hardware not counted{% else %}LiteLLM list price{% endif %}</div></div>
+</div>
+{% endfor %}
+</section>
+
+{% for s in ranked if s.errors or s.truncated %}
+<p class="warn"><b>{{ s.model.name }}:</b>
+{% if s.errors %}{{ s.errors }} call{{ "s" if s.errors != 1 }} failed or timed out. Each counts as wrong and is left out of latency and cost.{% endif %}
+{% if s.truncated %}{{ s.truncated }} answer{{ "s were" if s.truncated != 1 else " was" }} cut off at the token limit. Raise max_tokens if that caused misses.{% endif %}</p>
+{% endfor %}
+{% for ids in conflicts %}
+<p class="warn"><b>Check your labels:</b> examples {{ ids|join(", ") }} have the same input but different expected answers, so no model can get them all right.</p>
+{% endfor %}
+
+{% if cfg.fields %}
+<h2>Accuracy by field</h2>
+<p class="soft">An example counts as right only when every field matches. This is how often each field did.</p>
+<div class="scroll"><table>
+<thead><tr><th>Field</th><th>Compared as</th>{% for s in ranked %}<th class="num">{{ s.model.name }}</th>{% endfor %}</tr></thead>
+<tbody>{% for f, kind in cfg.fields.items() %}
+<tr><th>{{ f }}</th><td class="soft">{{ kind }}</td>{% for s in ranked %}<td class="num">{{ s.field_accuracy[f]|percent }}</td>{% endfor %}</tr>
+{% endfor %}</tbody></table></div>
+{% endif %}
+
+<h2>Failed examples</h2>
+{% if failures %}
+<p class="soft">{{ failures|length }} of {{ n }} examples were missed by at least one model. The most missed come first: if every model gets one wrong, check the expected answer too.</p>
+<div class="filters" role="radiogroup" aria-label="Show failures">
+<label><input type="radio" name="show" value="any" checked>Any model ({{ failures|length }})</label>
+{% if cfg.models|length > 1 %}
+<label><input type="radio" name="show" value="all">Every model ({{ failures|selectattr("missed", "equalto", range(cfg.models|length)|list)|list|length }})</label>
+{% for m in cfg.models %}{% set i = loop.index0 %}
+<label><input type="radio" name="show" value="{{ i }}">{{ m.name }} ({% set c = namespace(n=0) %}{% for f in failures if i in f.missed %}{% set c.n = c.n + 1 %}{% endfor %}{{ c.n }})</label>
+{% endfor %}{% endif %}
+</div>
+<p id="none" class="soft" hidden>No failures here.</p>
+{% for c in failures %}
+<article class="case" data-missed="{{ c.missed|join(' ') }}">
+<h3>Example {{ c.example.id }} <span>missed by {{ "every model" if c.missed|length == cfg.models|length and cfg.models|length > 1 else c.missed|length ~ " of " ~ cfg.models|length }}</span></h3>
+<div class="pair{{ '' if c.image or c.inputs.values()|join|length > 240 else ' short' }}">
+<div class="input" tabindex="0" aria-label="Input">
+{% if c.image %}<img src="{{ c.image }}" alt="Input image {{ c.example.id }}" loading="lazy">{% endif %}
+{% for k, v in c.inputs.items() %}{% if c.inputs|length > 1 %}<b class="small">{{ k }}</b>{% endif %}<pre>{{ v }}</pre>{% endfor %}
+</div>
+<div><div class="scroll"><table>
+<thead><tr>{% if cfg.fields %}<th>Field</th>{% endif %}<th>Expected</th>{% for r in c.results %}<th>{{ r.name }}</th>{% endfor %}</tr></thead>
+<tbody>
+{% if cfg.fields %}{% for f in cfg.fields %}
+<tr><th>{{ f }}</th><td>{{ c.example.expected[f] or "(none)" }}</td>
+{% for r in c.results %}<td{% if f in r.score.wrong %} class="bad"{% endif %}>{{ r.score.got[f] or "(none)" if r.score.got else "no answer" }}</td>{% endfor %}</tr>
+{% endfor %}{% else %}
+<tr><td>{{ c.example.expected }}</td>
+{% for r in c.results %}<td{% if not r.score.passed %} class="bad"{% endif %}>{{ r.answer.output or "no answer" }}</td>{% endfor %}</tr>
+{% endif %}
+</tbody></table></div>
+<details><summary>Raw answers and reasons</summary>
+{% for r in c.results %}<h4>{{ r.name }}: {{ "right" if r.score.passed else r.score.note }}</h4><pre>{{ r.answer.output or r.answer.error or "(empty answer)" }}</pre>{% endfor %}
+</details></div>
+</div></article>
+{% endfor %}
+{% else %}
+<p>None. Every model got every example right, so harder examples would tell you more.</p>
+{% endif %}
+
+<h2>How this was measured</h2>
+<p>Scored by {{ {"exact": "exact match, ignoring surrounding whitespace", "field": "comparing each field", "custom": "a custom function (" ~ (cfg.function or "") ~ ")"}[cfg.score] }}. Each model answered each example once, so repeat runs can differ. Calls ran {{ "one at a time" if cfg.concurrency == 1 else cfg.concurrency ~ " at a time" }}, and latency is what this machine saw.</p>
+<details><summary>Prompt and model settings</summary><pre>{{ cfg.prompt }}</pre>
+{% for m in cfg.models %}<h4>{{ m.name }}</h4><pre>{{ m.model }}{{ " at " ~ m.api_base if m.api_base }}
+{% for k, v in m.params.items() %}{{ k }}: {{ v }}
+{% endfor %}</pre>{% endfor %}</details>
+</main>
+<script>
+{
+  const cases = [...document.querySelectorAll('.case')];
+  for (const input of document.querySelectorAll('[name=show]')) input.addEventListener('change', () => {
+    const total = {{ cfg.models|length }};
+    let shown = 0;
+    for (const c of cases) {
+      const missed = c.dataset.missed.split(' ');
+      const show = input.value === 'any' || (input.value === 'all' ? missed.length === total : missed.includes(input.value));
+      c.hidden = !show;
+      shown += show;
+    }
+    document.getElementById('none').hidden = shown > 0;
+  });
+}
+</script>
+</body></html>

@@ -1,0 +1,41 @@
+text,category
+Is the bank the only place I can change my PIN>,change_pin
+Do you have a list of exchange rates?,exchange_rate
+Is it normal to have to wait over a week for my new card?,card_arrival
+"Somebody has stolen my card, I need help please.",lost_or_stolen_card
+I need to change my pin but I am on the road.,change_pin
+I am chatting about an order from a long while back.  I never got it to this day and am deeply upset by this!  I want all of my money back!  I just can not accept paying for something I never got.,request_refund
+I would like to change my PIN but I am not currently in the country.,change_pin
+Where do you guys acquire your exchange rate?,exchange_rate
+How often do your exchange rates change,exchange_rate
+I would like to close my account.,terminate_account
+I am not Happy with this product can i get a refund?,request_refund
+I would like to cancel a payment. I purchased something several days ago and i still have not received it.,request_refund
+My funding to my card didn't go through.,top_up_failed
+How long does a card delivery take?,card_arrival
+I wish to close my account. I do not like the service you provide.,terminate_account
+"I don't find your services useful anymore, how do I delete my account?",terminate_account
+Can you explain your exchange rate policy to me?,exchange_rate
+Help me set up a new PIN?,change_pin
+"Your service is terrible,.  Delete my account,",terminate_account
+"Hello, I am facing the issue with my new card as payments are declining again and again. Please help me in this issue.",declined_card_payment
+why do your exchange rates change,exchange_rate
+"I ordered something ages ago online but it's simply not arriving. I've got enough! Give me back my money, I'm not paying these people.",request_refund
+"My payment has been declined, I thought this issue was fixed!",declined_card_payment
+Hello! I recently made a purchase and I'm needing to cancel my order and process a refund as soon as possible.,request_refund
+I don't know why my payment didn't work.,declined_card_payment
+Where is the tracking number for the card you sent me?,card_arrival
+I need your help in deleting my account.,terminate_account
+How do I report my card lost or stolen?,lost_or_stolen_card
+The new card that was just sent to me was declined multiple times yesterday when I tried to use it at a restaurant to pay for my dinner.  I am really disappointed  and embarrassed that my card was denied when I tried to use it to pay for my friend's birthday dinner.,declined_card_payment
+"I cant find my card, it's gone.",lost_or_stolen_card
+My card hasn't arrived yet.,card_arrival
+why isnt top up working,top_up_failed
+My new pin needs to be set.,change_pin
+i have not received my card,card_arrival
+My card didn't work in one of the shops.,declined_card_payment
+My top up failed.,top_up_failed
+Can you tell me why my top up didn't work?,top_up_failed
+I think my card was stolen.,lost_or_stolen_card
+Why can't I top up?,top_up_failed
+I believe my credit card was stolen.,lost_or_stolen_card
